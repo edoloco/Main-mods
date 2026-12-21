@@ -1,0 +1,34 @@
+# Mine-Mods
+
+Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores en la misma red wifi y con un taller de mods dentro de la propia aplicación.
+
+## Qué incluye
+
+- Mundo de 480×128 bloques con praderas, bosques, desierto, nieve, cuevas, lagos, lava y cabañas.
+- Supervivencia y creativo, unas 60 recetas y objetos, día y noche, lluvia, nieve y tormenta.
+- El mod inicial **Combate: Tormenta Umbría**, un jefe con seis formas.
+- Taller de mods: pintar bloques, objetos y criaturas animadas (hasta 4 cuadros), crear reglas del tipo «al romper X, haz Y» y cambiar la gravedad, el salto o la duración del día.
+- Los mods se comparten como un código de texto. Son datos, nunca código ejecutable, y se validan al recibirlos.
+- Multijugador local de hasta 8 jugadores. El anfitrión envía el mundo y sus mods a quien se une.
+
+## Cómo está hecho
+
+| Parte | Lugar |
+| --- | --- |
+| Juego (JavaScript y canvas, sin dependencias) | `app/src/main/assets/js` |
+| Contenedor Android, guardado y pantalla completa | `MainActivity.java` |
+| Red local (TCP 47810, anuncio UDP 47811) | `Red.java` |
+
+Todo el arte se genera por código a partir de una paleta común (`core.js`, `sprites.js`, `boss.js`, `title.js`). No hay imágenes ni sonidos de terceros.
+
+Para probarlo en un ordenador, sirve la carpeta `app/src/main/assets` con cualquier servidor web y abre `index.html`. Teclado: A y D para andar, espacio para saltar, ratón para picar y colocar, E para el inventario, T para el chat. Con `#tactil` al final de la dirección aparecen los controles táctiles. Dos pestañas del mismo navegador pueden jugar juntas.
+
+## Compilar
+
+Hace falta JDK 17 o posterior y el SDK de Android 36.
+
+```
+./gradlew assembleDebug
+```
+
+La APK queda en `app/build/outputs/apk/debug/mine-mods-debug.apk`. Para `assembleRelease` crea `firma.properties` con `archivo`, `clave` y `alias`; sin ese archivo la APK sale sin firmar.

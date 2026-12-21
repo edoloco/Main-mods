@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' version '8.13.2' }
+
+// La firma no se guarda en el repositorio. Sin firma.properties, la versión release sale sin firmar.
+def firma = new Properties()
+def archivoFirma = rootProject.file(System.getenv('MINEMODS_FIRMA') ?: 'firma.properties')
+if (archivoFirma.exists()) archivoFirma.withInputStream { firma.load(it) }
+
+android {
+    namespace 'app.minemods'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.minemods'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (firma.archivo) release {
+            storeFile file(firma.archivo)
+            storePassword firma.clave
+            keyAlias firma.alias
+            keyPassword firma.clave
+        }
+    }
+    buildTypes { release { if (firma.archivo) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    applicationVariants.configureEach { v -> v.outputs.configureEach { outputFileName = v.buildType.name == 'release' ? 'mine-mods.apk' : "mine-mods-${v.buildType.name}.apk" } }
+}

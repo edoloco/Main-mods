@@ -1,0 +1,29 @@
+'use strict';
+/* ---------- Arranque, pantalla, entrada y bucle ---------- */
+const cv = document.getElementById('c'); V.touch = matchMedia('(pointer: coarse)').matches || !!NB || /tactil/.test(location.hash);
+const K = {}; let jumpWas = false, last = 0;
+function resize() {
+  const dpr = window.devicePixelRatio || 1, pw = Math.round(innerWidth * dpr), ph = Math.round(innerHeight * dpr); let s = Math.max(1, Math.floor(Math.min(ph / 236, pw / 420))); V.s = s; V.w = Math.ceil(pw / s); V.h = Math.ceil(ph / s); cv.width = V.w; cv.height = V.h; cv.style.width = V.w * s / dpr + 'px'; cv.style.height = V.h * s / dpr + 'px'; V.k = dpr / s; V.g = c2(cv); V.g.imageSmoothingEnabled = false; if (V.in) V.l = Math.ceil(V.in[0] / s), V.r = Math.ceil(V.in[1] / s); if (G.me && G.world) G.snapCam();
+}
+/* márgenes de la muesca y altura del teclado, en píxeles físicos (los envía Android) */
+window.onInsets = (l, r, kb) => { V.in = [l, r]; V.l = Math.ceil(l / V.s); V.r = Math.ceil(r / V.s); const was = UI.kb; UI.kb = Math.ceil(kb / V.s); if (was > 0 && kb === 0 && UI.edit) UI.endEdit(); };
+window.onBack = () => UI.back(); window.onPauseApp = () => { if (G.world) G.saveGame(); if (Snd.ac) Snd.ac.suspend(); UI.touches.clear(); }; window.onResumeApp = () => { if (Snd.ac) Snd.ac.resume(); last = performance.now(); };
+addEventListener('resize', () => { if (!UI.edit || !NB) resize(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) window.onPauseApp(); else window.onResumeApp(); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); UI.down(e.pointerId, e.clientX * V.k, e.clientY * V.k); try { cv.setPointerCapture(e.pointerId); } catch (x) { } }); addEventListener('pointermove', e => UI.mv(e.pointerId, e.clientX * V.k, e.clientY * V.k)); addEventListener('pointerup', e => UI.up(e.pointerId)); addEventListener('pointercancel', e => { UI.touches.delete(e.pointerId); G.release && G.world && G.release(); }); addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { if (UI.scr === 'juego' && !UI.over) G.sel = (G.sel + (e.deltaY > 0 ? 1 : 8)) % 9; else for (const s of UI.sreg) { const q = UI.scrolls[s.id]; q.v = clamp(q.v + e.deltaY / 3, 0, q.max); } }, { passive: true });
+const txt = document.getElementById('txt'); txt.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); UI.commit(); } if (e.key === 'Escape') UI.endEdit(); });
+addEventListener('keydown', e => { if (e.repeat) return; Snd.init(); K[e.code] = 1; if (UI.edit) return; if (e.code === 'Escape') UI.back(); if (UI.scr === 'juego' && !UI.over) { if (/^Digit[1-9]$/.test(e.code)) G.sel = +e.code[5] - 1; if (e.code === 'KeyE') UI.go('inv'); if (e.code === 'KeyT') UI.go('chat'), UI.begin('', 120, '', null, true); if (e.code === 'KeyF' && G.mode === 'crea') G.fly = !G.fly; if (e.code === 'KeyB') G.layer ^= 1; } else if (e.code === 'KeyE' && UI.over === 'inv') UI.back(); }); addEventListener('keyup', e => { K[e.code] = 0; });
+function input() { const free = !UI.over && !UI.edit, k = c => free && K[c], x = clamp((k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0) + (V.pad || 0), -1, 1), jump = !!(k('Space') || k('KeyW') || k('ArrowUp') || free && UI.held('jump')), I = { x: free ? x : 0, jump, jumpNow: jump && !jumpWas, down: !!(k('KeyS') || k('ArrowDown') || free && V.padD) }; jumpWas = jump; return I; }
+function world(dt) {
+  const I = input(); G.update(dt, I); let any = false; for (const t of UI.touches.values()) if (t.zone === 'mundo' && !UI.over) { any = true; G.pointer(t.x + G.cam.x, t.y + G.cam.y, t.fresh, dt, !t.fresh); t.fresh = false; } if (UI.wEnd) { const t = UI.wEnd; UI.wEnd = null; if (t.fresh && !UI.over) G.pointer(t.x + G.cam.x, t.y + G.cam.y, true, dt, false); G.release(); } if (!any && G.mine) G.mine = null; if (UI.held('atk') && !UI.over && G.me.dead <= 0) { const it = G.held(); if (it && it.kind === 'comida') { const h = UI.held('atk'); if (!h.used) { h.used = 1; G.eat(); } } else if (it && it.kind === 'invoca') { const h = UI.held('atk'); if (!h.used) { h.used = 1; G.useSummon(); } } else if (it && it.kind === 'arco') G.shoot(...G.autoTarget()); else G.attack(); }
+}
+function frame(now) {
+  requestAnimationFrame(frame); if (window.PAUSE) return; let dt = Math.min(.05, (now - last) / 1000 || 0); last = now; step(dt);
+}
+function step(dt) {
+  const g = V.g; if (UI.loading) { const f = UI.loading; if (UI.ldrawn) { UI.loading = null; UI.ldrawn = 0; UI.clicks.clear(); f(); } else { Title.draw(g, V.w, V.h, dt, false); g.fillStyle = 'rgba(8,6,16,.6)'; g.fillRect(0, 0, V.w, V.h); text(g, 'PREPARANDO EL MUNDO...', V.w / 2, V.h / 2 - 6, '#ffffff', { a: 'c', s: 2 }); UI.ldrawn = 1; } return; }
+  UI.t += dt; UI.frame(); const s = UI.scr, inG = s === 'juego' && G.world; if (inG) { const n = dt > .025 ? 2 : 1; for (let i = 0; i < n; i++) world(dt / n); Net.tick(dt); if (UI.scr !== 'juego') return; G.render(g); if (!UI.over) hud(g); else if (UI.over === 'inv') scrInv(g); else if (UI.over === 'chat') scrChat(g); else scrPausa(g); }
+  else { Title.draw(g, V.w, V.h, dt, s === 'titulo'); if (s !== 'titulo' && s !== 'tienda' && s !== 'mod') { g.fillStyle = 'rgba(8,6,18,.5)'; g.fillRect(0, 0, V.w, V.h); } ({ titulo: scrTitulo, mundos: scrMundos, nuevo: scrNuevo, multi: scrMulti, tienda: scrTienda, mod: scrMod, opciones: scrOpciones }[s] || scrTitulo)(g); }
+  if (UI.modal) { g.fillStyle = 'rgba(8,6,16,.6)'; g.fillRect(0, 0, V.w, V.h); UI.zone('mbg', 0, 0, V.w, V.h); UI.modal(); } UI.editBar(); UI.clicks.clear(); Snd.music(inG ? G.boss ? 'jefe' : G.time > .25 && G.time < .78 ? 'dia' : 'noche' : 'noche');
+}
+buildTextures(); buildIcons(); buildMobs(); buildUI(); applyMods([]); resize(); document.getElementById('load').remove(); requestAnimationFrame(frame); if (NB) NB.ready();
