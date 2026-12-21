@@ -2,6 +2,8 @@
 
 Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores en la misma red wifi y con un taller de mods dentro de la propia aplicación.
 
+**[Descargar la última APK](https://github.com/edoloco/main-mods/raw/main/descargas/mine-mods.apk)** (Android 7 o posterior)
+
 ## Qué incluye
 
 - Mundo de 480×128 bloques con praderas, bosques, desierto, nieve, cuevas, lagos, lava y cabañas.
@@ -32,3 +34,5 @@ Hace falta JDK 17 o posterior y el SDK de Android 36.
 ```
 
 La APK queda en `app/build/outputs/apk/debug/mine-mods-debug.apk`. Para `assembleRelease` crea `firma.properties` con `archivo`, `clave` y `alias`; sin ese archivo la APK sale sin firmar.
+
+Cada cambio en `main` se compila solo en la pestaña Actions. Esa APK es de prueba y lleva otra firma: Android no la instala encima de la de `descargas/`.
