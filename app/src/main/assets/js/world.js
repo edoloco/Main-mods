@@ -54,7 +54,7 @@ class World {
     let last = 0; for (let x = 4; x < w - 4; x++) {
       const y = H[x], s = at(x, y), bi = W.bio[x], q = hash(x, 80, seed); if (at(x, y - 1)) continue;
       const treeP = bi === 3 ? .3 : bi === 2 ? .16 : .1;
-      if ((s === B.hierba || s === B.nieve) && x - last > 4 && q < treeP) {
+      if ((s === B.hierba || s === B.nieve) && x - last > 4 && Math.abs(x - w / 2) > 4 && q < treeP) {
         last = x; const pine = s === B.nieve || bi === 3 && q < .08, t = 5 + hash(x, 81, seed) * (pine ? 5 : 4) | 0; for (let i = 1; i <= t; i++) { W.fg[(y - i) * w + x] = B.arbol; } const ty = y - t;
         if (pine) { for (let i = 0; i < 6; i++) { const r = [0, 1, 1, 2, 2, 3][i]; for (let dx = -r; dx <= r; dx++) put(x + dx, ty - 2 + i, B.hojas_pino); } }
         else for (let dy = -4; dy <= 1; dy++) for (let dx = -3; dx <= 3; dx++) { if (dx * dx * .95 + (dy + 1.3) * (dy + 1.3) * 1.25 < 7.2 + hash(dx, dy, x) * 2.2) put(x + dx, ty + dy, B.hojas); }
