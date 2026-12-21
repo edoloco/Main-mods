@@ -143,7 +143,7 @@ class World {
       if (!l) { F('rgba(255,255,255,.13)', dx + 1, dy, 1, TS); F(O, dx, dy, 1, TS); } if (!r) { F('rgba(10,6,24,.3)', dx + 13, dy, 2, TS); F(O, dx + 15, dy, 1, TS); } if (!d) { F('rgba(10,6,24,.32)', dx, dy + 12, TS, 3); F(O, dx, dy + 15, TS, 1); }
       if (!u && !b.cover) { F('rgba(255,255,255,.26)', dx, dy + 1, TS, 1); F('rgba(255,255,255,.1)', dx, dy + 2, TS, 1); F(O, dx, dy, TS, 1); }
       if (b.cover) { const q = R[b.cover]; if (!u) { for (let p = 0; p < 16; p++) { const hh = 5 + (hash(x * 16 + p >> 1, y, 3) * 5 | 0); F(q[1], dx + p, dy + hh, 1, 1); F(q[2], dx + p, dy + 3, 1, hh - 3); F(q[3], dx + p, dy + 1, 1, hh > 7 ? 4 : 3); F(q[4], dx + p, dy, 1, hash(x * 16 + p, y, 4) > .6 ? 2 : 1); } F('rgba(20,12,26,.35)', dx, dy + 10, 16, 1); } for (const [o, ex, w] of [[l, 0, 1], [r, 14, -1]]) if (!o && !u) { F(q[3], dx + ex, dy + 1, 2, 7); F(q[1], dx + (w > 0 ? 0 : 15), dy + 2, 1, 8); F(q[4], dx + ex, dy, 2, 2); } }
-      const cr = (px, py) => g.clearRect(px, py, 1, 1); if (!b.cover) { if (!u && !l) cr(dx, dy); if (!u && !r) cr(dx + 15, dy); } if (!d && !l) cr(dx, dy + 15); if (!d && !r) cr(dx + 15, dy + 15);
+      const wall = this.gbg(x, y), cr = (px, py) => wall ? F('#120c1c', px, py, 1, 1) : g.clearRect(px, py, 1, 1); if (!b.cover) { if (!u && !l) cr(dx, dy); if (!u && !r) cr(dx + 15, dy); } if (!d && !l) cr(dx, dy + 15); if (!d && !r) cr(dx + 15, dy + 15);
       /* rincones interiores */
       if (u && l && !op(x - 1, y - 1)) F(O, dx, dy, 1, 1); if (u && r && !op(x + 1, y - 1)) F(O, dx + 15, dy, 1, 1);
     }

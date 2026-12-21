@@ -120,7 +120,7 @@ const G = {
     p.reg += dt; if (p.reg > 6 && p.hp < 20) { p.reg = 3.5; p.hp++; }
     /* animación */
     p.at += dt; let an = 'quieto', f = p.at * 6; if (lad && !p.ground) { an = 'trepar'; f = p.y / 8; } else if (!p.ground && !liq) { an = p.vy < 0 ? 'saltar' : 'caer'; f = p.at * 8; } else if (Math.abs(p.vx) > 14 || liq) { an = 'andar'; p.wk = (p.wk || 0) + Math.abs(p.vx) * dt / 7.4 + (liq ? dt * 5 : 0); f = p.wk; } p.an = an; p.af = Math.floor(Math.abs(f)) % 8;
-    if (p.sw >= 0) { p.sw += dt * 18; if (p.sw >= 6) p.sw = -1; } const s = this.inv[this.sel]; p.hk = s ? s.k : null; p.cd = (p.cd || 0) - dt;
+    if (p.sw >= 0) { p.sw += dt * 18; if (p.sw >= 6) p.sw = -1; } const s = this.inv[this.sel]; p.mkT = (p.mkT || 0) - dt; p.hk = p.mkT > 0 ? p.mk : s ? s.k : null; p.cd = (p.cd || 0) - dt;
     /* daño por contacto */
     if (p.hurt <= 0) { for (const m of this.mobs.values()) { const d = MOBDEF[m.k]; if (d.dmg && Math.abs(m.x - p.x) < (m.w + p.w) / 2 && m.y > p.y - p.h && m.y - m.h < p.y) { this.damage(d.dmg, Math.sign(p.x - m.x) || 1); break; } } for (const q of this.projs.values()) if (q.foe && Math.abs(q.x - p.x) < 9 && q.y > p.y - 28 && q.y < p.y + 2) { this.damage(q.dmg, Math.sign(q.vx)); if (this.host) q.t = 99; break; } }
     const b = this.boss; if (b && b.tr <= 0) { if (this.mode !== 'crea') for (const m of bossBeams(b)) if (inBeam(m, p.x, p.y - 14)) { p.vy -= 1050 * dt; p.vx += (m.x - p.x) * dt * 3; p.fall = 0; p.bm = (p.bm || 0) + dt; if (p.vy < -95) p.vy = -95; if (p.bm > .8) { p.bm = 0; this.damage(2, 0); } if (Math.random() < .4) this.part(p.x + rnd(-8, 8), p.y - rnd(0, 26), 0, -60, M[6], .5, { g: 0 }); break; } if (b.st < 2 || b.st === 5 ? Math.hypot(b.x - p.x, b.y - p.y + 14) < 24 : bossHitTest(b, p.x, p.y - 14, -34)) { this.damage(3, Math.sign(p.x - b.x) || 1); p.vy = Math.max(p.vy, 60); } }
@@ -138,7 +138,7 @@ const G = {
   tip(t) { this.tipT = t; this.tipA = performance.now(); },
   /* interacción con el mundo en un punto: pulsación (press), mantener */
   pointer(wx, wy, press, dt, drag) {
-    const p = this.me, W = this.world, tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), it = this.held(), crea = this.mode === 'crea', reach = crea ? 150 : 86, far = Math.hypot(wx - p.x, wy - (p.y - 14)) > reach; if (p.dead > 0) return;
+    const p = this.me, W = this.world, tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), it = this.held(), crea = this.mode === 'crea', reach = crea ? 150 : 104, far = Math.hypot(wx - p.x, wy - (p.y - 14)) > reach; if (p.dead > 0) return;
     if (it && it.kind === 'arco') { this.shoot(wx, wy); return; }
     if (press) {
       for (const m of this.mobs.values()) if (Math.abs(m.x - wx) < m.w / 2 + 7 && wy > m.y - m.h - 7 && wy < m.y + 6 && Math.abs(m.x - p.x) < 60) { this.ptm = 'atk'; break; } else this.ptm = '';
@@ -146,7 +146,7 @@ const G = {
       const b = BLOCKS[W.get(tx, ty)]; if (it && it.kind === 'comida' && !(b && !b.plant && !far)) { this.eat(); this.ptm = 'no'; return; } if (it && it.kind === 'invoca') { this.useSummon(); this.ptm = 'no'; return; }
       if (b && !far) { if (b.key === 'puerta' || b.key === 'puerta_abierta') { if (this.host) this.toggle(tx, ty); else Net.up({ t: 'tg', x: tx, y: ty }); this.ptm = 'wait'; this.ptw = .35; return; } if (b.key === 'mesa' || b.key === 'horno') { this.ptm = 'open'; this.ptw = .28; return; } if (b.key === 'dinamita') { this.ptm = 'tnt'; this.ptw = .3; this.mineAt = { x: tx, y: ty }; return; } }
     } else if (this.ptm === 'atk') { this.attack(wx, wy); return; } else if (this.ptm === 'no') return;
-    if (this.ptw > 0) { this.ptw -= dt; return; } if (far) { this.mine = null; if (press && it && (it.kind === 'espada')) this.attack(wx, wy); return; }
+    if (this.ptw > 0) { this.ptw -= dt; return; } if (far) { if (press && W.get(tx, ty) && !(it && ['espada', 'invoca'].includes(it.kind))) this.tip('Está lejos: acércate más'); if (press && it && (it.kind === 'espada')) this.attack(wx, wy); return; }
     const L = this.layer, id = L ? W.gbg(tx, ty) : W.get(tx, ty), b = BLOCKS[id], cover = L && W.solid(tx, ty), can = it && it.kind === 'bloque', nb = can && BLOCKS[it.block]; const empty = !b || b.liquid || b.plant && can && !nb.plant;
     if (press) this.ptm = can && empty && !cover ? 'put' : 'mine';
     if (this.ptm === 'put') {
@@ -155,12 +155,28 @@ const G = {
       if (nb.solid && !L) { const X = tx * TS, Y = ty * TS; for (const q of this.players.values()) if (q.x + 5 > X && q.x - 5 < X + TS && q.y > Y + .1 && q.y - 27 < Y + TS) { if (q === p && p.y - Y <= 16.1 && !W.solid(tx, ty - 1) && !W.solid(tx, ty - 2)) { p.off += p.y - Y; p.y = Y; p.vy = Math.min(0, p.vy); p.fall = 0; continue; } return; } }
       if (this.host) this.placeAt(tx, ty, L, it.key, p.id); else { W.set(tx, ty, it.block, L); Net.up({ t: 'p', x: tx, y: ty, l: L, k: it.key }); } this.use1(); p.sw = 2; p.face = wx >= p.x ? 1 : -1; Snd.play('place'); return;
     }
-    if (!b || b.liquid || b.hard > 90 || cover) { this.mine = null; if (press && it && it.kind === 'espada') this.attack(wx, wy); return; }
-    const k = tx + ',' + ty + L; if (!this.mine || this.mine.k !== k) this.mine = { k, x: tx, y: ty, t: 0 }; const right = it && (b.tool === 'hacha' ? it.kind === 'hacha' : it.kind === 'pico'), lv = it && it.kind === 'pico' ? it.lv : 0, ok = !b.pick || lv >= b.pick || crea; let sp = right ? it.speed : 1; if (!ok) { sp = .5; this.tip('Necesitas un pico mejor'); } if (crea) sp = 40;
-    this.mine.t += dt * sp / Math.max(.05, b.hard * (L ? .7 : 1)); p.face = wx >= p.x ? 1 : -1; if (p.sw < 0) { p.sw = 1; Snd.play(b.snd, .45); this.part(wx, wy, rnd(-40, 40), rnd(-70, -20), b.cols[irnd(0, b.cols.length - 1)], .4); }
+    if (!b || b.liquid || b.hard > 90 || cover) { if (press && it && it.kind === 'espada') this.attack(wx, wy); else if (press && b && b.hard > 90) this.tip('La roca eterna no se puede romper'); return; }
+    this.mineTile(tx, ty, L, dt);
+  },
+  /* mejor herramienta de toda la mochila para un bloque: no hace falta llevarla en la mano */
+  bestTool(b) { const kind = b.tool === 'hacha' ? 'hacha' : 'pico'; let t = null; for (const s of this.inv) { const i = s && ITEMS[s.k]; if (i && i.kind === kind && (!t || i.speed > t.speed)) t = i; } return t; },
+  /* bloque que picará el botón de acción: delante, y con bajar o saltar, debajo o encima */
+  aimTile(I) {
+    const p = this.me, W = this.world, cx = Math.floor(p.x / TS), fx = Math.floor((p.x + p.face * 12) / TS), y = Math.floor((p.y - 1) / TS), L = this.layer, ok = (a, c) => { const b = BLOCKS[L ? (W.solid(a, c) ? 0 : W.gbg(a, c)) : W.get(a, c)]; return b && !b.liquid && b.hard < 90 && b.key !== 'mesa' && b.key !== 'horno' && b.key !== 'antorcha'; };
+    const l = I.down ? [[cx, y + 1], [fx, y + 1]] : I.jump ? [[cx, y - 2], [fx, y - 2], [fx, y - 1]] : I.x ? [[fx, y - 1], [fx, y]] : [[fx, y - 1], [fx, y], [fx, y + 1], [cx, y + 1]]; for (const [a, c] of l) if (ok(a, c)) return [a, c]; return null;
+  },
+  /* botón de acción: pega si hay una criatura delante; si no, pica */
+  action(dt, I) {
+    const p = this.me, it = this.held(), foe = [...this.mobs.values()].some(m => Math.abs(m.x - p.x) < 34 + m.w / 2 && Math.abs(m.y - m.h / 2 - p.y + 14) < 28 + m.h / 2 && (m.x - p.x) * p.face > -10); if (foe || this.boss || it && it.kind === 'espada') return this.attack();
+    const t = this.aimTile(I); if (t) this.mineTile(t[0], t[1], this.layer, dt, true); else this.attack();
+  },
+  mineTile(tx, ty, L, dt, keep) {
+    const p = this.me, W = this.world, crea = this.mode === 'crea', id = L ? W.gbg(tx, ty) : W.get(tx, ty), b = BLOCKS[id], it = this.bestTool(b), wx = tx * TS + 8, wy = ty * TS + 8; if (it) { p.mk = it.key; p.mkT = .35; }
+    const k = tx + ',' + ty + L; if (!this.mine || this.mine.k !== k) this.mine = { k, x: tx, y: ty, t: 0 }; this.mine.idle = 0; const right = it, lv = it && it.kind === 'pico' ? it.lv : 0, ok = !b.pick || lv >= b.pick || crea; let sp = right ? it.speed : 1; if (!ok) { sp = .5; this.tip('Necesitas un pico mejor'); } if (crea) sp = 40;
+    this.mine.t += dt * sp / Math.max(.05, b.hard * (L ? .7 : 1)); if (!keep) p.face = wx >= p.x ? 1 : -1; if (p.sw < 0) { p.sw = 1; Snd.play(b.snd, .45); this.part(wx, wy, rnd(-40, 40), rnd(-70, -20), b.cols[irnd(0, b.cols.length - 1)], .4); }
     if (this.mine.t >= 1) { this.mine = null; this.fxLocal('romper', tx * TS + 8, ty * TS + 8, id); if (this.host) { this.breakAt(tx, ty, L, p.id, ok && !crea); if (Net.role === 'host') Net.all({ t: 'fx', a: ['romper', tx * TS + 8, ty * TS + 8, id] }, null, p.id); } else { W.set(tx, ty, 0, L); Net.up({ t: 'k', x: tx, y: ty, l: L, d: ok && !crea ? 1 : 0 }); } }
   },
-  release() { if (this.ptm === 'open' && this.ptw > 0) UI.go('inv'); if (this.ptm === 'tnt' && this.ptw > 0 && this.mineAt) { const { x, y } = this.mineAt; if (this.host) this.ignite(x, y); else Net.up({ t: 'ig', x, y }); } this.ptm = ''; this.ptw = 0; this.mine = null; },
+  release() { if (this.ptm === 'open' && this.ptw > 0) UI.go('inv'); if (this.ptm === 'tnt' && this.ptw > 0 && this.mineAt) { const { x, y } = this.mineAt; if (this.host) this.ignite(x, y); else Net.up({ t: 'ig', x, y }); } if (this.ptm === 'mine' && this.mine && this.mine.t < .5) this.tip('Mantén pulsado para picar'); this.ptm = ''; this.ptw = 0; },
   eat() { const p = this.me, it = this.held(); if (p.hp >= 20) { this.tip('Ya tienes toda la vida'); return; } p.hp = Math.min(20, p.hp + it.power); this.use1(); this.fxLocal('cura', p.x, p.y - 16); const k = it.key; if (this.host) this.rule(4, k, p.x, p.y, p.id); else Net.up({ t: 'r', w: 4, k, x: p.x, y: p.y }); },
   useSummon() { const p = this.me; if (this.boss) return this.tip('La tormenta ya está aquí'); let roof = false; for (let x = Math.floor(p.x / TS), y = Math.floor((p.y - 30) / TS); y >= 0; y--) if (this.world.solid(x, y)) { roof = true; break; } if (roof) return this.tip('Úsalo al aire libre'); this.use1(); if (this.host) this.summon(p.x, p.y); else Net.up({ t: 's' }); },
 
@@ -198,7 +214,7 @@ const G = {
 
   /* ----- paso general ----- */
   update(dt, I) {
-    this.now += dt; this.tickMe(dt, I); if (this.host) this.tickHost(dt); else { this.time = (this.time + dt / (600 * ACTIVE.world.dia / 100)) % 1; Net.smooth(dt); if (this.boss) { this.boss.bt += dt; this.boss.flash -= dt; } }
+    this.now += dt; if (this.mine && (this.mine.idle += dt) > 1.5) this.mine = null; this.aim = V.touch && this.me.dead <= 0 && !this.boss && this.held()?.kind !== 'espada' ? this.aimTile(I) : null; this.tickMe(dt, I); if (this.host) this.tickHost(dt); else { this.time = (this.time + dt / (600 * ACTIVE.world.dia / 100)) % 1; Net.smooth(dt); if (this.boss) { this.boss.bt += dt; this.boss.flash -= dt; } }
     for (const p of this.players.values()) if (p !== this.me) { p.at += dt; p.hurt -= dt; }
     this.wet = lerp(this.wet, this.weather ? this.weather === 2 ? 1 : .7 : 0, 1 - Math.exp(-dt * .8)); this.shake *= Math.exp(-dt * 7); this.flash -= dt * 1.6;
     for (const f of this.flames) f.t -= dt; this.flames = this.flames.filter(f => f.t > 0); if (this.bolts) { this.bolts.forEach(b => b.t -= dt); this.bolts = this.bolts.filter(b => b.t > 0); }
@@ -217,6 +233,7 @@ const G = {
     const torches = []; const drawLiquid = [];
     for (let y = Math.max(0, y0); y <= Math.min(w.h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(w.w - 1, x1); x++) { const b = BLOCKS[w.get(x, y)]; if (!b) continue; const dx = x * TS - cx, dy = y * TS - cy; if (b.liquid) drawLiquid.push([b, x, y, dx, dy]); else if (b.anim) { w.tile(l, b, x, y, dx, dy, b.plant ? Math.floor(now / 420 + x * .6) : af + x); if (b.key === 'antorcha') { torches.push([dx + 8, dy + 5]); if (Math.random() < .015) this.part(x * TS + 8, y * TS + 3, rnd(-5, 5), -18, '#ffc845', .7, { g: -10, s: 1 }); } } if (b.key === 'lampara' || b.key === 'horno') torches.push([dx + 8, dy + 8]); }
     if (this.mine) { const m = this.mine, n = Math.floor(m.t * 6), dx = m.x * TS - cx, dy = m.y * TS - cy; l.fillStyle = 'rgba(12,8,20,.7)'; for (let i = 0; i < n * 3; i++) { const a = hash(i, 1, 9) * 6.28, r = 2 + hash(i, 2, 9) * 5; l.fillRect(dx + 8 + Math.cos(a) * r | 0, dy + 8 + Math.sin(a) * r | 0, 1 + i % 3, 1 + (i + 1) % 2); } l.strokeStyle = 'rgba(255,255,255,.55)'; l.strokeRect(dx + .5, dy + .5, 15, 15); }
+    if (this.aim) { const X = this.aim[0] * TS - cx, Y = this.aim[1] * TS - cy; l.fillStyle = 'rgba(255,236,148,.9)'; for (const [a, c] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { l.fillRect(X + a * 12, Y + c * 15, 4, 1); l.fillRect(X + a * 15, Y + c * 12, 1, 4); } }
     for (const d of this.drops.values()) { const it = ITEMS[d.k]; if (it) l.drawImage(it.cv, Math.round(d.x - cx - 6), Math.round(d.y - cy - 13 + Math.sin(now / 280 + d.id) * 1.5), 12, 12); }
     for (const m of this.mobs.values()) this.drawMob(l, m, cx, cy, S);
     for (const p of this.players.values()) this.drawPlayer(l, p, cx, cy);
