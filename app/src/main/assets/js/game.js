@@ -11,6 +11,7 @@ const G = {
     const p = o.player; if (p) { this.me.x = p.x; this.me.y = p.y; this.me.hp = p.hp || 20; this.inv = p.inv.map(s => s && ITEMS[s.k] ? s : null); while (this.inv.length < 36) this.inv.push(null); this.giftDone = p.gift; }
     else { this.giftDone = false; if (this.mode === 'crea') ['pico_cristal', 'espada_cristal', 'hierba', 'piedra', 'tablas', 'ladrillo', 'vidrio', 'antorcha', 'dinamita'].forEach((k, i) => { this.inv[i] = { k, n: ITEMS[k].max }; }); else { this.give('pico_madera', 1); this.give('espada_madera', 1); this.give('antorcha', 5); this.give('manzana', 3); } }
     if (ACTIVE.boss && !this.giftDone) { this.give('amuleto_umbrio', 1); this.giftDone = true; } ACTIVE.mods.forEach(m => { if (!p && !m.builtin) { m.blocks.forEach(b => this.give(b.id, 16)); m.items.forEach(b => this.give(b.id, b.kind === 'comida' ? 5 : 1)); } });
+    if (ACTIVE.boss) { for (const s of [2, 3, 4, 5]) bossBody(s); for (let i = 0; i < 7; i++) infection(i); }
     this.snapCam(); this.say(this.host ? '¡Bienvenido a ' + (this.wname || 'tu mundo') + '!' : 'Te has unido a la partida.');
   },
   newPlayer(id, name, shirt, x, y) { return { id, name, shirt, x, y, vx: 0, vy: 0, w: 10, h: 27, face: 1, hp: 20, an: 'quieto', af: 0, at: 0, sw: -1, hk: null, hurt: 0, air: 10, reg: 0, off: 0, dead: 0 }; },
@@ -161,7 +162,7 @@ const G = {
   },
   release() { if (this.ptm === 'open' && this.ptw > 0) UI.go('inv'); if (this.ptm === 'tnt' && this.ptw > 0 && this.mineAt) { const { x, y } = this.mineAt; if (this.host) this.ignite(x, y); else Net.up({ t: 'ig', x, y }); } this.ptm = ''; this.ptw = 0; this.mine = null; },
   eat() { const p = this.me, it = this.held(); if (p.hp >= 20) { this.tip('Ya tienes toda la vida'); return; } p.hp = Math.min(20, p.hp + it.power); this.use1(); this.fxLocal('cura', p.x, p.y - 16); const k = it.key; if (this.host) this.rule(4, k, p.x, p.y, p.id); else Net.up({ t: 'r', w: 4, k, x: p.x, y: p.y }); },
-  useSummon() { const p = this.me; if (this.boss) return this.tip('La tormenta ya está aquí'); if (p.y / TS > this.world.topAt(Math.floor(p.x / TS)) + 4) return this.tip('Úsalo al aire libre'); this.use1(); if (this.host) this.summon(p.x, p.y); else Net.up({ t: 's' }); },
+  useSummon() { const p = this.me; if (this.boss) return this.tip('La tormenta ya está aquí'); let roof = false; for (let x = Math.floor(p.x / TS), y = Math.floor((p.y - 30) / TS); y >= 0; y--) if (this.world.solid(x, y)) { roof = true; break; } if (roof) return this.tip('Úsalo al aire libre'); this.use1(); if (this.host) this.summon(p.x, p.y); else Net.up({ t: 's' }); },
 
   /* ----- simulación del anfitrión ----- */
   tickHost(dt) {

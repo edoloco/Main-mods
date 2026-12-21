@@ -10,8 +10,10 @@ const HEADS = {
   4: [[-.2, -.24, 1, -.6], [.2, -.25, 1, .6], [.0, .0, 1, 0], [-.44, .2, 0, -.75], [-.31, .24, 0, -.2], [-.17, .27, 0, .3], [.18, .28, 0, -.3], [.31, .27, 0, .15], [.45, .24, 0, .75]],
 };
 const BA = { bodies: {}, heads: {}, balls: {} };
+/* tabla de 128x128 para no repetir el cálculo en cada cuadro */
+const VT = {}; function voroTab(n, seed) { const k = n + ',' + seed; if (!VT[k]) { const v = voro(n, seed, 128), t = VT[k] = []; for (let i = 0; i < 16384; i++) t.push(v(i & 127, i >> 7)); } const t = VT[k]; return (x, y) => t[(y & 127) << 7 | x & 127]; }
 function bossBody(st) {
-  if (BA.bodies[st]) return BA.bodies[st]; const [w, h] = BODY[st], out = [], v = voro(st > 2 ? 100 : 64, 70 + st, 128);
+  if (BA.bodies[st]) return BA.bodies[st]; const [w, h] = BODY[st], out = [], v = voroTab(st > 2 ? 100 : 64, 70 + st);
   for (let f = 0; f < 6; f++) {
     const p = new Pix(w + 16, h + 16), ph = f / 6 * 6.283, cx = p.w / 2, cy = p.h / 2;
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
@@ -61,7 +63,7 @@ function skull(s, open, hot) {
   p.rect(w / 2, ey + e - 1, 2, 2, H[0]); for (let i = 5; i < w - 4; i += 3) p.rect(i, h - 2, 2, 2, H[5]).px(i + 1, h - 1, H[2]); return BA.heads[k] = p.outline('#171320').canvas();
 }
 /* materia umbría creciendo sobre el guardián */
-function infection(f) { const k = 'i' + f; if (BA.bodies[k]) return BA.bodies[k]; const S = 150, p = new Pix(S, S), v = voro(144, 90, 128); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = (x - 75) / 75, q = (y - 72) / 75, a = Math.atan2(q, u), r = Math.hypot(u, q) * (1 + .12 * Math.sin(a * 7 + 1) + .08 * Math.sin(a * 13)), c = v(x & 127, y & 127), lim = .18 + f * .1; if (r + (hash(c.k, 2) - .5) * .5 > lim) { if (hash(x >> 1, y >> 1, 6) > .994 && r < lim + .4) p.px(x, y, M[2]); continue; } p.px(x, y, M[c.e < 1 ? 0 : c.ox + c.oy < -3 ? 2 : 1]); } return BA.bodies[k] = p.outline('#07040d').canvas(); }
+function infection(f) { const k = 'i' + f; if (BA.bodies[k]) return BA.bodies[k]; const S = 150, p = new Pix(S, S), v = voroTab(144, 90); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = (x - 75) / 75, q = (y - 72) / 75, a = Math.atan2(q, u), r = Math.hypot(u, q) * (1 + .12 * Math.sin(a * 7 + 1) + .08 * Math.sin(a * 13)), c = v(x & 127, y & 127), lim = .18 + f * .1; if (r + (hash(c.k, 2) - .5) * .5 > lim) { if (hash(x >> 1, y >> 1, 6) > .994 && r < lim + .4) p.px(x, y, M[2]); continue; } p.px(x, y, M[c.e < 1 ? 0 : c.ox + c.oy < -3 ? 2 : 1]); } return BA.bodies[k] = p.outline('#07040d').canvas(); }
 
 /* posición de cada cabeza y su ojo */
 function bossHeads(b) { const l = HEADS[b.st]; if (!l) return []; const [w, h] = BODY[b.st]; return l.map((q, i) => ({ i, x: b.x + q[0] * w + Math.sin(b.bt * 1.1 + i * 1.7) * 3, y: b.y + q[1] * h + Math.sin(b.bt * 1.6 + i) * 3, big: q[2], a: q[3] })); }
