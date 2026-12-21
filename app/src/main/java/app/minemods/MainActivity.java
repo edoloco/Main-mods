@@ -67,7 +67,7 @@ public final class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setAllowContentAccess(false);
         web.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith("file:///android_asset/index.html"); }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
         });
         web.addJavascriptInterface(new Puente(), "Native");

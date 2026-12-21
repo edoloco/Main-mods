@@ -23,6 +23,11 @@ Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores
 
 Todo el arte se genera por código a partir de una paleta común (`core.js`, `sprites.js`, `boss.js`, `title.js`). No hay imágenes ni sonidos de terceros.
 
+Hay dos estilos, que se cambian en Opciones:
+
+- **Dibujos** (el de partida): colores planos y píxeles grandes, con el personaje, el jefe, los iconos y los rótulos pasados a cuadrícula desde los dibujos originales (`trazos.js`, `dibujo.js`).
+- **Detallado**: el de las versiones 1.0 a 1.2, con sombreado. La etiqueta `estilo-detallado` guarda el código tal como estaba.
+
 Para probarlo en un ordenador, sirve la carpeta `app/src/main/assets` con cualquier servidor web y abre `index.html`. Teclado: A y D para andar, espacio para saltar, ratón para picar y colocar, E para el inventario, T para el chat. Con `#tactil` al final de la dirección aparecen los controles táctiles. Dos pestañas del mismo navegador pueden jugar juntas.
 
 ## Compilar

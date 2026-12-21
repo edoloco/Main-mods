@@ -157,3 +157,13 @@ const store = {
   set(k, v) { try { const s = JSON.stringify(v); NB ? NB.save(k, s) : localStorage.setItem('mm_' + k, s); return true; } catch (e) { console.error('guardar', e); return false; } },
   del(k) { NB ? NB.del(k) : localStorage.removeItem('mm_' + k); },
 };
+
+/* Estilo visual: DIBUJOS (por defecto, como los dibujos originales) o DETALLADO. Se elige en Opciones. */
+const DIBUJO = store.get('estilo') !== 'detallado';
+if (DIBUJO) Object.assign(R, {
+  hierba: ['#004a2b', '#006b3f', '#008751', '#00c832', '#00e436', '#8cff8c'], tierra: ['#4a2a19', '#742f29', '#8a3f2a', '#ab5236', '#c4694a', '#e0a060'], piedra: ['#3a3a3a', '#5f574f', '#747474', '#9e9e9e', '#c2c3c7', '#ffffff'],
+  arena: ['#8a5a2a', '#c98a3a', '#e6b85c', '#ffdf8a', '#fff1c2', '#ffffff'], madera: ['#2e1a10', '#4a2a19', '#6b3f26', '#9a6238', '#c98a54', '#e0a060'], rojo: ['#5a0000', '#a00000', '#ca0000', '#ff0000', '#ff4d4d', '#ff9a9a'],
+  azul: ['#1d2b53', '#306182', '#5a6ee1', '#29adff', '#6fc8ff', '#c4e8ff'], morado: ['#000000', '#1f1629', '#2b1240', '#4d2a6e', '#8c4bc9', '#bf9ce0', '#e6d3f7'], piel: ['#8a4a30', '#c07850', '#e0a060', '#ffcca8', '#ffe0c8', '#fff3e6'],
+  oro: ['#8a4a00', '#c97a00', '#ffa300', '#ffec27', '#fff58a', '#ffffff'], cian: ['#0a4a7a', '#1c7ac0', '#29adff', '#7fd4ff', '#c4f0ff', '#ffffff'], hueso: ['#4a4a4a', '#747474', '#9e9e9e', '#c2c3c7', '#e4e4e8', '#ffffff'],
+  nieve: ['#747474', '#9e9e9e', '#c2c3c7', '#e4e4e8', '#ffffff', '#ffffff'], gris: ['#000000', '#1c1c1c', '#4a4a4a', '#747474', '#9e9e9e', '#c2c3c7'], rosa: ['#7e2553', '#b03a6a', '#e0608a', '#ff77a8', '#ff9dbf', '#ffd6e4'],
+});
