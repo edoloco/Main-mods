@@ -9,7 +9,7 @@ const G = {
     for (const m of [this.players, this.mobs, this.drops, this.projs]) m.clear(); this.parts = []; this.boss = null; this.msgs = []; this.eid = 1; this.inv = Array(36).fill(null); this.sel = 0; this.layer = 0; this.mine = null; this.lastRain = [];
     const [sx, sy] = this.world.spawn; this.me = this.newPlayer(o.pid || 'yo', PROF.name, PROF.shirt, sx * TS + 8, (sy + 1) * TS); this.players.set(this.me.id, this.me);
     const p = o.player; if (p) { this.me.x = p.x; this.me.y = p.y; this.me.hp = p.hp || 20; this.inv = p.inv.map(s => s && ITEMS[s.k] ? s : null); while (this.inv.length < 36) this.inv.push(null); this.giftDone = p.gift; }
-    else { this.giftDone = false; if (this.mode === 'crea') ['pico_cristal', 'espada_cristal', 'hierba', 'piedra', 'tablas', 'ladrillo', 'vidrio', 'antorcha', 'dinamita'].forEach((k, i) => { this.inv[i] = { k, n: ITEMS[k].max }; }); else { this.give('pico_madera', 1); this.give('espada_madera', 1); this.give('antorcha', 5); this.give('manzana', 3); } }
+    else { this.giftDone = false; if (this.mode === 'crea') ['pico_cristal', 'espada_cristal', 'hierba', 'piedra', 'tablas', 'ladrillo', 'vidrio', 'antorcha', 'dinamita'].forEach((k, i) => { this.inv[i] = { k, n: ITEMS[k].max }; }); else { this.give('pico_madera', 1); this.give('espada_madera', 1); this.give('hacha_madera', 1); this.give('antorcha', 5); this.give('manzana', 3); } }
     if (ACTIVE.boss && !this.giftDone) { this.give('amuleto_umbrio', 1); this.giftDone = true; } ACTIVE.mods.forEach(m => { if (!p && !m.builtin) { m.blocks.forEach(b => this.give(b.id, 16)); m.items.forEach(b => this.give(b.id, b.kind === 'comida' ? 5 : 1)); } });
     if (ACTIVE.boss) { for (const s of [2, 3, 4, 5]) bossBody(s); for (let i = 0; i < 7; i++) infection(i); }
     this.snapCam(); this.say(this.host ? '¡Bienvenido a ' + (this.wname || 'tu mundo') + '!' : 'Te has unido a la partida.');
@@ -109,8 +109,8 @@ const G = {
     const feet = W.at(p.x, p.y - 4), mid = W.at(p.x, p.y - 14), lad = mid && mid.ladder || feet && feet.ladder, liq = p.inl, sp = 88 * Q.velocidad / 100 * (liq ? .6 : 1), ice = p.on && p.on.ice && p.ground;
     p.vx = lerp(p.vx, I.x * sp, 1 - Math.exp(-dt * (ice ? 2 : p.ground ? 16 : 8))); if (I.x) p.face = I.x > 0 ? 1 : -1;
     const gr = 760 * Q.gravedad / 100, fly = this.mode === 'crea' && this.fly;
-    if (fly) { p.vy = lerp(p.vy, (I.down ? 130 : I.jump ? -130 : 0), dt * 12); p.fall = 0; }
-    else if (lad) { p.vy = I.jump ? -72 : I.down ? 72 : 0; p.fall = 0; if (I.jump && !(mid && mid.ladder)) p.vy = -150; } else if (liq) { p.vy = lerp(p.vy, I.jump ? -90 : 46, dt * 6); p.fall = 0; if (I.jump && !W.at(p.x, p.y - 30)?.liquid) p.vy = -190; } else p.vy += gr * dt;
+    if (fly) { p.vy = lerp(p.vy, (I.down ? 130 : I.jump || I.up ? -130 : 0), dt * 12); p.fall = 0; }
+    else if (lad) { p.vy = I.jump || I.up ? -72 : I.down ? 72 : 0; p.fall = 0; if (I.jump && !(mid && mid.ladder)) p.vy = -150; } else if (liq) { p.vy = lerp(p.vy, I.jump ? -90 : 46, dt * 6); p.fall = 0; if (I.jump && !W.at(p.x, p.y - 30)?.liquid) p.vy = -190; } else p.vy += gr * dt;
     p.coy = p.ground ? .1 : (p.coy || 0) - dt; if (I.jumpNow) p.buf = .12; else p.buf = (p.buf || 0) - dt; if (!fly && p.buf > 0 && p.coy > 0) { p.vy = -262 * Math.sqrt(Q.salto / 100 * Math.min(1.6, Math.max(.6, Q.gravedad / 100)) / 1); p.buf = p.coy = 0; Snd.play('jump'); } if (!I.jump && p.vy < -110 && !p.boost && !liq && !lad) p.vy += gr * dt * 1.2; if (p.vy >= 0) p.boost = 0;
     const pv = p.vy, wasG = p.ground; this.move(p, dt, { step: true, down: I.down }); if (!p.ground && p.vy > 0) p.fall = (p.fall || 0) + p.vy * dt; if (p.ground) { if (p.fall > TS * 6) this.damage(Math.floor((p.fall / TS - 5) * 1.3 * Math.min(1, Q.gravedad / 100)), 0); if (!wasG && pv > 120) { for (let i = 0; i < 5; i++) this.part(p.x + rnd(-6, 6), p.y, rnd(-36, 36), rnd(-30, -5), p.on.cols[i % p.on.cols.length], .35, { s: 1 }); Snd.play(p.on.snd, .4); } p.fall = 0; }
     if (p.ground && p.on && (p.onx !== p.lx || p.ony !== p.ly)) { p.lx = p.onx; p.ly = p.ony; if (this.host) this.rule(2, p.on.key, p.x, p.y, p.id); else if (ACTIVE.rules.some(r => r.w === 2 && r.a === p.on.key)) Net.up({ t: 'r', w: 2, k: p.on.key, x: p.x, y: p.y }); }
@@ -163,7 +163,8 @@ const G = {
   /* bloque que picará el botón de acción: delante, y con bajar o saltar, debajo o encima */
   aimTile(I) {
     const p = this.me, W = this.world, cx = Math.floor(p.x / TS), fx = Math.floor((p.x + p.face * 12) / TS), y = Math.floor((p.y - 1) / TS), L = this.layer, ok = (a, c) => { const b = BLOCKS[L ? (W.solid(a, c) ? 0 : W.gbg(a, c)) : W.get(a, c)]; return b && !b.liquid && b.hard < 90 && b.key !== 'mesa' && b.key !== 'horno' && b.key !== 'antorcha'; };
-    const l = I.down ? [[cx, y + 1], [fx, y + 1]] : I.jump ? [[cx, y - 2], [fx, y - 2], [fx, y - 1]] : I.x ? [[fx, y - 1], [fx, y]] : [[fx, y - 1], [fx, y], [fx, y + 1], [cx, y + 1]]; for (const [a, c] of l) if (ok(a, c)) return [a, c]; return null;
+    const trunk = L ? [] : [cx, fx, cx + p.face, cx + p.face * 2, cx - p.face].flatMap(a => [[a, y], [a, y - 1]]).filter(([a, c]) => BLOCKS[W.get(a, c)]?.trunk);
+    const l = I.up || I.jump ? [2, 3, 4, 5].map(n => [cx, y - n]) : I.down ? [[cx, y + 1], [fx, y + 1]] : I.x ? [[fx, y - 1], [fx, y]].concat(trunk) : [[fx, y - 1], [fx, y]].concat(trunk, [[fx, y + 1], [cx, y + 1]]); for (const [a, c] of l) if (ok(a, c)) return [a, c]; return null;
   },
   /* botón de acción: pega si hay una criatura delante; si no, pica */
   action(dt, I) {
