@@ -16,12 +16,13 @@ const DEF_BLOCKS = [
   ['hielo', 'Hielo', { hard: .6, ice: 1, snd: 'glass' }], ['puerta', 'Puerta', { hard: .8, tool: 'hacha', door: 1, clear: 1, snd: 'wood' }], ['puerta_abierta', 'Puerta', { hard: .8, solid: 0, drop: 'puerta', noitem: 1, snd: 'wood' }], ['plataforma', 'Plataforma', { hard: .4, solid: 0, plat: 1, snd: 'wood' }],
   ['arbol', 'Árbol', { hard: 1.5, solid: 0, tex: 'tronco', tool: 'hacha', drop: 'tronco', noitem: 1, trunk: 1, snd: 'wood' }], ['arbusto', 'Arbusto seco', { hard: .05, solid: 0, plant: 1, drop: 'palo', snd: 'wood' }], ['pasto_nieve', 'Pasto nevado', { hard: .05, solid: 0, plant: 1, anim: 1, drop: null, noitem: 1, snd: 'soft' }],
   ['cofre', 'Cofre', { hard: 1.4, tool: 'hacha', solid: 0, snd: 'wood' }], ['cama', 'Cama', { hard: .6, tool: 'hacha', solid: 0, icon: 'cama', snd: 'wood' }], ['cama_pie', 'Cama', { hard: .6, tool: 'hacha', solid: 0, drop: 'cama', noitem: 1, snd: 'wood' }],
+  ['arena_almas', 'Arena de almas', { hard: .7, snd: 'soft' }], ['calavera_umbria', 'Calavera umbría', { hard: .6 }], ['bloque_comandos', 'Bloque de comandos', { hard: 1.2, light: [.5, .35, .15] }],
 ];
 const DEF_ITEMS = [
   ['palo', 'Palo'], ['carbon', 'Carbón'], ['hierro', 'Hierro crudo'], ['oro', 'Oro crudo'], ['lingote_hierro', 'Lingote de hierro'], ['lingote_oro', 'Lingote de oro'], ['cristal', 'Cristal'], ['amatista', 'Amatista'],
   ['manzana', 'Manzana', { kind: 'comida', power: 4 }], ['manzana_dorada', 'Manzana dorada', { kind: 'comida', power: 20 }], ['carne', 'Carne cruda', { kind: 'comida', power: 3 }], ['carne_asada', 'Carne asada', { kind: 'comida', power: 8 }],
   ['lana', 'Lana'], ['pluma', 'Pluma'], ['hueso', 'Hueso'], ['gel', 'Gel de babosa'], ['flecha', 'Flecha'], ['arco', 'Arco', { kind: 'arco', power: 6, max: 1 }],
-  ['amuleto_umbrio', 'Amuleto umbrío', { kind: 'invoca', power: 0, desc: 'Úsalo al aire libre para despertar a la Tormenta Umbría.' }], ['nucleo_umbrio', 'Núcleo umbrío'],
+  ['amuleto_umbrio', 'Amuleto umbrío', { kind: 'invoca', power: 0, desc: 'Úsalo para sacar las piezas del jefe y la bomba.' }], ['bomba_formidable', 'Bomba formidable', { kind: 'bomba', power: 0, max: 9, desc: 'Tírasela al jefe cuando tenga tres cabezas.' }], ['nucleo_umbrio', 'Núcleo umbrío'],
 ];
 const TIER = { madera: [1, 'de madera', 2.2, 4], piedra: [2, 'de piedra', 3.4, 5], hierro: [3, 'de hierro', 5, 7], cristal: [4, 'de cristal', 7.5, 10], umbria: [5, 'umbría', 10, 18] };
 for (const m in TIER) { const [lv, n, sp, dm] = TIER[m]; DEF_ITEMS.push(['pico_' + m, 'Pico ' + n.replace('umbría', 'umbrío'), { kind: 'pico', lv, speed: sp, power: Math.ceil(dm / 2), max: 1 }], ['hacha_' + m, 'Hacha ' + n, { kind: 'hacha', lv, speed: sp, power: Math.ceil(dm * .8), max: 1 }], ['espada_' + m, 'Espada ' + n, { kind: 'espada', power: dm, max: 1 }]); }
@@ -38,7 +39,7 @@ const RECIPES = [
   ['arenisca', 4, { arena: 4 }], ['lampara', 1, { vidrio: 2, antorcha: 1 }, 'mesa'], ['dinamita', 2, { arena: 2, carbon: 2, gel: 1 }, 'mesa'], ['manzana_dorada', 1, { manzana: 1, lingote_oro: 2 }, 'mesa'],
   ['pico_umbria', 1, { nucleo_umbrio: 1, amatista: 3 }, 'mesa'], ['espada_umbria', 1, { nucleo_umbrio: 1, cristal: 3 }, 'mesa'], ['hacha_umbria', 1, { nucleo_umbrio: 1, lingote_hierro: 3 }, 'mesa'],
 ];
-const BOSS_RECIPE = ['amuleto_umbrio', 1, { amatista: 4, hueso: 3 }, 'mesa'];
+const BOSS_RECIPES = [['arena_almas', 3, { arena: 3, hueso: 1 }, 'mesa'], ['calavera_umbria', 1, { hueso: 2, carbon: 1 }, 'mesa'], ['bloque_comandos', 1, { lingote_oro: 1, amatista: 2 }, 'mesa'], ['bomba_formidable', 1, { dinamita: 2, amatista: 2 }, 'mesa']], PIEZAS = [['arena_almas', 3], ['bloque_comandos', 1], ['calavera_umbria', 3], ['bomba_formidable', 1]];
 
 /* criaturas de base: w,h = caja de choque */
 const MOBS = {
@@ -52,7 +53,7 @@ const MOBDEF = {};
 const WHEN = ['Al romper', 'Al colocar', 'Al pisar', 'Al derrotar', 'Al usar'], THEN = ['Explotar', 'Crear criatura', 'Dar objeto', 'Gran salto', 'Curar', 'Lanzar rayo', 'Cambiar clima', 'Mostrar mensaje'];
 const DEF_WORLD = { gravedad: 100, salto: 100, velocidad: 100, dia: 100, dano: 100, criaturas: 100 };
 const BUILTIN = [
-  { id: 'tormenta_umbria', name: 'COMBATE: TORMENTA UMBRÍA', author: 'Mine-Mods', desc: 'Trae al jefe final: un guardián de huesos que se transforma en una tormenta gigante de nueve cabezas. Incluye el Amuleto umbrío para invocarlo y armas umbrías.', builtin: 1, boss: 1, blocks: [], items: [], mobs: [], rules: [], world: {} },
+  { id: 'tormenta_umbria', name: 'COMBATE: TORMENTA UMBRÍA', author: 'Mine-Mods', desc: 'Trae al jefe final: ponlo en forma de T: bloque de comandos en el centro, arena de almas a los lados y debajo, y tres calaveras arriba. Crece comiendo bloques. Con tres cabezas, tírale la Bomba formidable; con nueve, entra por su agujero, derrota a las cabezas y golpea cuatro veces el cubo.', builtin: 1, boss: 1, blocks: [], items: [], mobs: [], rules: [], world: {} },
   { id: 'luna_saltarina', name: 'LUNA SALTARINA', author: 'Mine-Mods', desc: 'Gravedad de luna: saltas muy alto y caes flotando.', builtin: 1, icon: 'luna', blocks: [], items: [], mobs: [], rules: [], world: { gravedad: 45, salto: 110 } },
   { id: 'fiesta_babosas', name: 'FIESTA DE BABOSAS', author: 'Mine-Mods', desc: 'Al derrotar una babosa aparecen dos murciélagos y al colocar una flor cae un rayo. Un ejemplo para aprender a hacer reglas.', builtin: 1, icon: 'babosa', blocks: [], items: [], mobs: [], rules: [{ w: 3, a: 'babosa', t: 1, b: 'murcielago' }, { w: 3, a: 'babosa', t: 1, b: 'murcielago' }, { w: 1, a: 'flor_roja', t: 5, b: '' }], world: { criaturas: 180 } },
 ];
@@ -102,4 +103,4 @@ function applyMods(mods) {
   ACTIVE = { mods, rules, world: w, boss };
 }
 function liquidTex(k) { const r = k === 'agua' ? ['#2f56a8', '#3f6fc4', '#5a94de', '#a9e0f7'] : ['#a92a1d', '#d9481f', '#f58a2c', '#ffe08a']; return [0, 1, 2, 3, 4, 5, 6, 7].map(f => mat((x, y) => { const v = Math.sin((x + f * 2) / 16 * 6.283) + Math.sin((y * 2 + x + f * 4) / 32 * 6.283 * 1); return r[y < 1 ? 1 : v > 1.45 ? 2 : v < -1.1 ? 0 : 1]; }, 32)); }
-const recipes = () => RECIPES.concat(ACTIVE.boss ? [BOSS_RECIPE] : [], ACTIVE.mods.flatMap(m => m.blocks.map(b => [b.id, 4, { adoquin: 2, tierra: 2 }]).concat(m.items.map(b => [b.id, 1, b.kind === 'comida' ? { manzana: 1 } : { palo: 2, adoquin: 4 }]))));
+const recipes = () => RECIPES.concat(ACTIVE.boss ? BOSS_RECIPES : [], ACTIVE.mods.flatMap(m => m.blocks.map(b => [b.id, 4, { adoquin: 2, tierra: 2 }]).concat(m.items.map(b => [b.id, 1, b.kind === 'comida' ? { manzana: 1 } : { palo: 2, adoquin: 4 }]))));

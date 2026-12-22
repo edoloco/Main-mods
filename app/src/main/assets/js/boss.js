@@ -1,14 +1,17 @@
 'use strict';
-/* ---------- La Tormenta Umbría: seis formas, basadas en los dibujos originales ----------
-   0 guardián de huesos · 1 infectado · 2 un ojo · 3 tres cabezas · 4 nueve cabezas · 5 núcleo expuesto */
-const M = R.morado, BOSS_HP = [90, 90, 130, 200, 280, 110];
-const BOSS_NAME = ['GUARDIÁN DE HUESOS', 'GUARDIÁN INFECTADO', 'TORMENTA NACIENTE', 'TORMENTA UMBRÍA', 'TORMENTA DE NUEVE CABEZAS', 'NÚCLEO EXPUESTO'];
-const BODY = [null, null, [118, 112], [196, 164], [236, 190], [150, 130]];
+/* ---------- La Tormenta Umbría, basada en los dibujos originales ----------
+   0 guardián de huesos · 1 infectado · 2 un ojo · 3 tres cabezas · 4 destrozada · 5 renacida · 6 nueve cabezas · 7 muriendo
+   En 0, 1, 2 y 5 evoluciona al comer COMIDA bloques; en 3 hay que tirarle la bomba; en 6 se entra por la boca. */
+const M = R.morado, COMIDA = 480, COME = { 0: 8, 1: 9, 2: 10, 3: 2, 5: 12, 6: 2 };
+const BOSS_NAME = ['GUARDIÁN DE HUESOS', 'GUARDIÁN INFECTADO', 'TORMENTA NACIENTE', 'TORMENTA UMBRÍA', 'TORMENTA DESTROZADA', 'TORMENTA RENACIDA', 'TORMENTA DE NUEVE CABEZAS', 'TORMENTA MORIBUNDA'];
+const BODY = [null, null, [118, 112], [196, 164], [150, 130], [196, 164], [236, 190]], BOCA = [0, 54];
 const HEADS = {
   2: [[0, -.12, 1, 0]],
   3: [[-.27, -.12, 1, -.55], [.02, .12, 1, 0], [.28, -.06, 1, .55]],
-  4: [[-.2, -.24, 1, -.6], [.2, -.25, 1, .6], [.0, .0, 1, 0], [-.44, .2, 0, -.75], [-.31, .24, 0, -.2], [-.17, .27, 0, .3], [.18, .28, 0, -.3], [.31, .27, 0, .15], [.45, .24, 0, .75]],
+  5: [[.02, -.08, 1, 0], [-.4, .2, 0, -.7], [.4, .24, 0, .6]],
+  6: [[-.2, -.24, 1, -.6], [.2, -.25, 1, .6], [.0, .0, 1, 0], [-.44, .2, 0, -.75], [-.31, .24, 0, -.2], [-.17, .27, 0, .3], [.18, .28, 0, -.3], [.31, .27, 0, .15], [.45, .24, 0, .75]],
 };
+const forma = b => b.st === 7 ? 6 : b.st;
 const BA = { bodies: {}, heads: {}, balls: {} };
 /* tabla de 128x128 para no repetir el cálculo en cada cuadro */
 const VT = {}; function voroTab(n, seed) { const k = n + ',' + seed; if (!VT[k]) { const v = voro(n, seed, 128), t = VT[k] = []; for (let i = 0; i < 16384; i++) t.push(v(i & 127, i >> 7)); } const t = VT[k]; return (x, y) => t[(y & 127) << 7 | x & 127]; }
@@ -17,7 +20,7 @@ function bossBody(st) {
   for (let f = 0; f < 6; f++) {
     const p = new Pix(w + 16, h + 16), ph = f / 6 * 6.283, cx = p.w / 2, cy = p.h / 2;
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
-      const u = (x + .5 - cx) / (w / 2), q = (y + .5 - cy) / (h / 2), a = Math.atan2(q, u), wide = st === 4 ? 1 - .22 * Math.exp(-((q - .12) ** 2) * 14) : 1, r = Math.hypot(u / wide, q); const e = .9 + .035 * Math.sin(a * 5 + ph) + .03 * Math.sin(a * 8 - ph) + .035 * Math.sin(a * 13 + 2 * ph + st); if (r > e || st === 5 && Math.abs(u) < .24 + .07 * Math.sin(q * 9 + u * 3 * Math.sign(u)) + hash(y >> 2, u > 0 ? 1 : 2, 5) * .07) continue;
+      const u = (x + .5 - cx) / (w / 2), q = (y + .5 - cy) / (h / 2), a = Math.atan2(q, u), wide = st === 6 ? 1 - .22 * Math.exp(-((q - .12) ** 2) * 14) : 1, r = Math.hypot(u / wide, q); const e = .9 + .035 * Math.sin(a * 5 + ph) + .03 * Math.sin(a * 8 - ph) + .035 * Math.sin(a * 13 + 2 * ph + st); if (r > e || st === 4 && Math.abs(u) < .24 + .07 * Math.sin(q * 9 + u * 3 * Math.sign(u)) + hash(y >> 2, u > 0 ? 1 : 2, 5) * .07) continue;
       const z = Math.sqrt(Math.max(0, 1 - (r / e) ** 2)), fold = Math.sin(u * 7 + Math.sin(q * 5 + ph) * 1.2 + q * 3) * .5 + .5, c = v((x + (Math.sin(ph + y / 14) * 1.5 | 0) + 128) & 127, y & 127);
       let l = 1.15 + (-u * .35 - q * .85) * .95 * (1 - z * .55) + z * .35 + (fold - .5) * .55 + (bayer(x, y) - .5) * .55; if (c.e < 1.1) l -= .8; else if (c.ox + c.oy < -3) l += .35; if (hash(c.k, 3) > .86 && c.d < 1.6) l = -1; if (r > e - .05 && q < .1) l += 1.1;
       p.px(x, y, M[clamp(Math.floor(l + .6), 0, 3)]);
@@ -66,31 +69,32 @@ function skull(s, open, hot) {
 function infection(f) { const k = 'i' + f; if (BA.bodies[k]) return BA.bodies[k]; const S = 150, p = new Pix(S, S), v = voroTab(144, 90); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = (x - 75) / 75, q = (y - 72) / 75, a = Math.atan2(q, u), r = Math.hypot(u, q) * (1 + .12 * Math.sin(a * 7 + 1) + .08 * Math.sin(a * 13)), c = v(x & 127, y & 127), lim = .18 + f * .1; if (r + (hash(c.k, 2) - .5) * .5 > lim) { if (hash(x >> 1, y >> 1, 6) > .994 && r < lim + .4) p.px(x, y, M[2]); continue; } p.px(x, y, M[c.e < 1 ? 0 : c.ox + c.oy < -3 ? 2 : 1]); } return BA.bodies[k] = p.outline('#07040d').canvas(); }
 
 /* posición de cada cabeza y su ojo */
-function bossHeads(b) { const l = HEADS[b.st]; if (!l) return []; const [w, h] = BODY[b.st]; return l.map((q, i) => ({ i, x: b.x + q[0] * w + Math.sin(b.bt * 1.1 + i * 1.7) * 3, y: b.y + q[1] * h + Math.sin(b.bt * 1.6 + i) * 3, big: q[2], a: q[3] })); }
+function bossHeads(b) { const st = forma(b), l = HEADS[st]; if (!l) return []; const [w, h] = BODY[st]; return l.map((q, i) => ({ i, x: b.x + q[0] * w + Math.sin(b.bt * 1.1 + i * 1.7) * 3, y: b.y + q[1] * h + Math.sin(b.bt * 1.6 + i) * 3, big: q[2], a: q[3] })); }
+/* los rayos tractores no se apagan: sólo desaparecen con su cabeza, cuando el jefe muere */
 function bossBeams(b) {
-  if (b.st < 2 || b.st > 4 || b.tr > 0) return []; const out = [], n = HEADS[b.st].length; for (const h of bossHeads(b)) { const cyc = (b.bt * .22 + h.i * (n > 1 ? .37 : 0)) % 1; if (cyc > (n > 3 ? .42 : .62)) continue; const k = Math.min(1, cyc * 8, ((n > 3 ? .42 : .62) - cyc) * 10), ey = h.y + (h.big ? 1 : 0), ta = Math.atan2(b.tx - h.x, Math.max(30, b.ty - ey)); out.push({ x: h.x, y: ey, a: clamp(h.a * .55 + ta * .55 + Math.sin(b.bt * .7 + h.i) * .2, -1.1, 1.1), w: (h.big ? .23 : .14) * k, len: h.big ? 300 : 230, i: h.i }); } return out;
+  const out = []; for (const h of bossHeads(b)) { if (b.st === 7 && b.mu > .8 + h.i * .9) continue; const ey = h.y + (h.big ? 1 : 0), ta = Math.atan2(b.tx - h.x, Math.max(30, b.ty - ey)); out.push({ x: h.x, y: ey, a: clamp(h.a * .55 + ta * .4 + Math.sin(b.bt * .5 + h.i) * .16, -1.1, 1.1), w: h.big ? .21 : .12, len: h.big ? 300 : 230, i: h.i }); } return out;
 }
 function inBeam(m, x, y) { const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d > m.len || d < 8) return false; let a = Math.atan2(dx, dy) - m.a; return Math.abs(a) < m.w; }
 function bossHitTest(b, x, y, r) {
-  if (b.st < 2) return Math.abs(x - b.x) < 42 + r && Math.abs(y - b.y) < 46 + r; if (b.st === 5) return Math.hypot(x - b.x, y - b.y) < 24 + r; const [w, h] = BODY[b.st]; return ((x - b.x) / (w / 2 + r)) ** 2 + ((y - b.y) / (h / 2 + r)) ** 2 < 1;
+  if (b.st < 2) return Math.abs(x - b.x) < 42 + r && Math.abs(y - b.y) < 46 + r; const [w, h] = BODY[forma(b)]; return ((x - b.x) / (w / 2 + r)) ** 2 + ((y - b.y) / (h / 2 + r)) ** 2 < 1;
 }
-function drawBeams(g, b, cx, cy) {
-  for (const m of bossBeams(b)) { const X = m.x - cx, Y = m.y - cy, L = (a, k) => [X + Math.sin(a) * m.len * k, Y + Math.cos(a) * m.len * k]; const r = 2;
+function drawBeams(g, b, cx, cy, l) {
+  for (const m of l || bossBeams(b)) { const X = m.x - cx, Y = m.y - cy, L = (a, k) => [X + Math.sin(a) * m.len * k, Y + Math.cos(a) * m.len * k]; const r = 2;
     for (const [k, al, c] of [[1, .24, M[4]], [.62, .16, M[5]], [.25, .16, M[6]]]) { g.fillStyle = c; g.globalAlpha = al; poly(g, [[X - r, Y], [X + r, Y], L(m.a + m.w * k, 1), L(m.a - m.w * k, 1)]); }
     g.fillStyle = M[6]; for (let i = 0; i < 9; i++) { const q = 1 - ((b.bt * .5 + i / 9 + m.i * .13) % 1), a = m.a + (hash(i, m.i) - .5) * 1.7 * m.w, z = L(a, q); g.globalAlpha = .75 * Math.min(1, (1 - q) * 3); g.fillRect(z[0] | 0, z[1] | 0, 2, 2); } g.globalAlpha = 1; drawGlow(g, X, Y, m.i < 3 ? 20 : 13, '#b26ce2', .7); }
 }
 function drawBoss(g, b, cx, cy, now) {
   const x = Math.round(b.x - cx), y = Math.round(b.y - cy), t = b.bt, hurt = b.flash > 0 ? 1 : 0, sh = b.tr > 0 ? Math.round(Math.sin(now / 20) * 2) : 0; const X = x + sh; drawGlow(g, x, y, b.st < 2 ? 80 : 150, '#532d76', .55);
   if (b.st < 2) {
-    if (b.st === 1) { const f = clamp(Math.floor((b.grow || 0) * 6), 0, 6); g.drawImage(infection(f), X - 75, y - 72 + Math.round(Math.sin(t * 2) * 2)); }
+    const grow = b.com / COMIDA; if (b.st === 1) { const f = clamp(Math.floor(grow * 6), 0, 6); g.drawImage(infection(f), X - 75, y - 72 + Math.round(Math.sin(t * 2) * 2)); }
     const sway = Math.round(Math.sin(t * 2) * 2); g.drawImage(guardianBody(Math.floor(t * 6) & 3), X - 38, y - 22 + sway); drawGlow(g, X, y + 11 + sway, 26, '#e8932a', .5);
     [[-34, -34, 0], [0, -46, 1], [34, -34, 0]].forEach(([dx, dy, s], i) => { const op = Math.max(0, Math.sin(t * 3 + i * 2)) * 3 | 0, c = skull(s, op, b.st); g.drawImage(c, X + dx - (c.width >> 1) + Math.round(Math.sin(t * 1.3 + i) * 2), y + dy - 12 + Math.round(Math.sin(t * 2.4 + i * 1.9) * 3)); });
-    if (b.st === 1) { const f = clamp(Math.floor((b.grow || 0) * 6) - 3, 0, 6); g.globalAlpha = .85; g.drawImage(infection(f), X - 75, y - 44); g.globalAlpha = 1; }
+    if (b.st === 1) { const f = clamp(Math.floor(grow * 6) - 3, 0, 6); g.globalAlpha = .85; g.drawImage(infection(f), X - 75, y - 44); g.globalAlpha = 1; }
     if (hurt) { drawGlow(g, X, y, 60, '#ff4a70', .5); } return;
   }
   const [w, h] = BODY[b.st], F = Math.floor(t * 7) % 6;
-  if (b.st === 5) {
-    const o = 34 + Math.sin(t * 2) * 5; tentacle(g, X - o - 20, y - 26, -2.4, 14, 11, .5, t, 1); tentacle(g, X + o + 20, y - 26, 2.4, 14, 11, -.5, t, 2); tentacle(g, X - o - 14, y + 34, -.5, 13, 10, -.35, t, 3); tentacle(g, X + o + 14, y + 34, .5, 13, 10, .35, t, 4); const c = bossBody(5)[F], hw = c.width >> 1; g.drawImage(c, 0, 0, hw, c.height, X - o - hw + 14, y - (c.height >> 1), hw, c.height); g.drawImage(c, hw, 0, hw, c.height, X + o - 14, y - (c.height >> 1), hw, c.height);
+  if (b.st === 4) {
+    const o = 34 + Math.sin(t * 2) * 5; tentacle(g, X - o - 20, y - 26, -2.4, 14, 11, .5, t, 1); tentacle(g, X + o + 20, y - 26, 2.4, 14, 11, -.5, t, 2); tentacle(g, X - o - 14, y + 34, -.5, 13, 10, -.35, t, 3); tentacle(g, X + o + 14, y + 34, .5, 13, 10, .35, t, 4); const c = bossBody(4)[F], hw = c.width >> 1; g.drawImage(c, 0, 0, hw, c.height, X - o - hw + 14, y - (c.height >> 1), hw, c.height); g.drawImage(c, hw, 0, hw, c.height, X + o - 14, y - (c.height >> 1), hw, c.height);
     for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const r = 20 + i * 6; for (let q = 0; q < 26; q++) { const a = -1.15 + q / 25 * 2.3, px = X + s * (10 + Math.cos(a) * r), py = y + Math.sin(a) * (r * .95); g.fillStyle = R.hueso[1]; g.fillRect(px | 0, (py | 0) + 1, 4, 3); } for (let q = 0; q < 26; q++) { const a = -1.15 + q / 25 * 2.3, px = X + s * (10 + Math.cos(a) * r), py = y + Math.sin(a) * (r * .95); g.fillStyle = R.hueso[a < -.2 ? 5 : a < .5 ? 4 : 3]; g.fillRect(px | 0, py | 0, 3, 2); } }
     drawGlow(g, X, y, 44 + Math.sin(t * 6) * 6, '#ffc845', .75); const n = ICON.nucleo_umbrio._c || (ICON.nucleo_umbrio._c = ICON.nucleo_umbrio.canvas()); g.drawImage(n, X - 16, y - 16, 32, 32); if (hurt) drawGlow(g, X, y, 40, '#ffffff', .8); return;
   }
@@ -98,18 +102,42 @@ function drawBoss(g, b, cx, cy, now) {
   T.forEach((q, i) => tentacle(g, X + q[0] * w, y + q[1] * h, q[2], q[3], q[4], q[5], t, i)); const c = bossBody(b.st)[F]; g.drawImage(c, X - (c.width >> 1), y - (c.height >> 1));
   for (const q of bossHeads(b)) { const open = b.tr > 0 ? 4 : Math.round((Math.sin(t * 2.2 + q.i * 1.4) * .5 + .5) * 4), c = bossHead(q.big, open, clamp(Math.round((b.tx - q.x) / 60), -1, 1), hurt); g.drawImage(c, Math.round(q.x - cx - c.width / 2) + sh, Math.round(q.y - cy - (q.big ? 12 : 7))); }
 }
-function newBoss(x, y, n) { return { x, y, vx: 0, vy: 0, st: 0, k: 1 + .5 * (n - 1), hp: BOSS_HP[0] * (1 + .5 * (n - 1)), max: BOSS_HP[0] * (1 + .5 * (n - 1)), bt: 0, tr: 2.5, tx: x, ty: y, sh: 2, rip: 0, ripped: 0, grow: 0, flash: 0 }; }
+function newBoss(x, y, n) { return { x, y, vx: 0, vy: 0, st: 0, k: 1 + .5 * (n - 1), com: 0, ce: 0, ca: [0, 0].map(() => 60 * (1 + .5 * (n - 1))), cu: 0, cv: 0, tm: 0, mu: 0, bt: 0, tr: 2.5, tx: x, ty: y, sh: 3, flash: 0 }; }
+const FASES = [0, '¡La oscuridad infecta al guardián!', '¡Ha despertado la tormenta!', '¡TRES CABEZAS! Tírale la Bomba formidable.', '¡La has destrozado! Pero algo se mueve...', '¡HA REVIVIDO!', '¡NUEVE CABEZAS! Entra por el agujero del centro.'];
+function evoluciona(b) { b.st++; b.com = b.ce = b.tm = 0; b.tr = 2.4; b.sh = 3; G.fx('evo', b.x, b.y, b.st); G.sys(FASES[b.st]); }
+/* se come un bloque: a veces lo que tocan sus rayos y, si no, lo más alto que tenga cerca. No rompe la orilla del agua, para no inundarlo todo */
+function comer(b) {
+  const W = G.world, moja = (x, y) => { const B = BLOCKS[W.get(x, y)]; return B && B.liquid; }, vale = (x, y, agua) => { const B = BLOCKS[W.get(x, y)]; return B && !B.liquid && B.hard < 90 && !['cofre', 'cama', 'cama_pie'].includes(B.key) && (agua || !moja(x - 1, y) && !moja(x + 1, y) && !moja(x, y - 1)); }, traga = (x, y, m) => { const id = W.get(x, y); G.setBlock(x, y, 0); for (let q = Math.max(0, y - 14), n = Math.min(W.topAt(x), y + 1); q < n; q++) if (W.gbg(x, q)) G.setBlock(x, q, 0, 1); G.fx('rip', x * TS + 8, y * TS + 8, id, m.x, m.y); return true; }, ms = bossBeams(b);
+  if (ms.length && Math.random() < .3) { const m = ms[irnd(0, ms.length - 1)], a = m.a + rnd(-m.w, m.w); for (let d = 20; d < m.len; d += 8) { const x = Math.floor((m.x + Math.sin(a) * d) / TS), y = Math.floor((m.y + Math.cos(a) * d) / TS), B = BLOCKS[W.get(x, y)]; if (!B || !W.in(x, y)) continue; if (vale(x, y)) return traga(x, y, m); break; } }
+  const cx = Math.floor(b.x / TS); let X = -1, Y = 1e3; const mira = (x, agua) => { if (x < 1 || x > W.w - 2) return; let y = W.topAt(x); while (y < W.h && y < Y && !vale(x, y, agua)) { if (!agua && moja(x, y)) return; y++; } if (y < W.h && y < Y) { X = x; Y = y; } };
+  for (let i = 0; i < 6; i++) mira(cx + irnd(-44, 44)); for (const agua of [0, 1]) if (X < 0) for (let x = cx - 60; x <= cx + 60; x++) mira(x, agua);
+  return X >= 0 && traga(X, Y, ms.length ? ms[irnd(0, ms.length - 1)] : { x: b.x + irnd(-1, 1) * 34, y: b.y - 24 });
+}
 function bossThink(b, dt) {
-  const T = G.nearest(b.x, b.y, 3000); b.bt += dt; b.flash -= dt; if (T) { b.tx = lerp(b.tx, T.x, dt * 2); b.ty = lerp(b.ty, T.y - 14, dt * 2); b.away = 0; } else { b.away = (b.away || 0) + dt; if (b.away > 14) { G.boss = null; G.sys('La Tormenta Umbría se ha marchado...'); G.setWeather(0); return; } }
-  if (b.st === 1) b.grow = clamp(1 - b.hp / b.max, 0, 1);
-  const hov = [66, 66, 112, 146, 158, 78][b.st], gx = b.tx + Math.sin(b.bt * .45) * (b.st < 2 ? 90 : 50), gy = b.ty - hov + Math.sin(b.bt * .9) * 14, sp = b.st < 2 ? 1.5 : .8; b.vx = lerp(b.vx, clamp((gx - b.x) * sp, -120, 120), dt * 2); b.vy = lerp(b.vy, clamp((gy - b.y) * sp * 1.4, -120, 120), dt * 2.4); b.x += b.vx * dt; b.y += b.vy * dt;
-  if (b.tr > 0) { b.tr -= dt; return; } if (!T) return; b.sh -= dt;
-  if (b.sh <= 0) { b.sh = [1.5, 1.1, 2.6, 2.4, 1.9, 1.3][b.st]; const o = b.st < 2 ? [[-34, -30], [0, -40], [34, -30]][irnd(0, 2)] : [rnd(-30, 30), 0], x = b.x + o[0], y = b.y + o[1], a = Math.atan2(T.y - 14 - y, T.x - x), n = b.st === 5 ? 3 : 1; for (let i = 0; i < n; i++) { const q = a + (i - (n - 1) / 2) * .3; G.addProj({ k: 'craneo', x, y, vx: Math.cos(q) * 130, vy: Math.sin(q) * 130, dmg: b.st < 2 ? 3 : 4, foe: 1 }); } G.fx('sfx', x, y, 'craneo'); }
-  b.rip -= dt; if (b.rip <= 0 && b.ripped < 220) { b.rip = .22; const ms = bossBeams(b); if (ms.length) { const m = ms[irnd(0, ms.length - 1)], a = m.a + rnd(-m.w, m.w); for (let d = 20; d < m.len; d += 8) { const x = Math.floor((m.x + Math.sin(a) * d) / TS), y = Math.floor((m.y + Math.cos(a) * d) / TS), id = G.world.get(x, y), B = BLOCKS[id]; if (B && !B.liquid) { if (B.hard < 90) { G.setBlock(x, y, 0); b.ripped++; G.fx('rip', x * TS + 8, y * TS + 8, id, m.x, m.y); } break; } } } }
-  if (b.st >= 3 && Math.random() < dt * .12 && G.mobs.size < 14) G.spawnMob('murcielago', b.x, b.y);
+  const P = [...G.players.values()], den = P.some(dentro); let T = null, td = 3000; for (const p of P) { const d = Math.hypot(p.x - b.x, p.y - 14 - b.y); if (p.hp > 0 && !dentro(p) && d < td) { td = d; T = p; } }
+  b.bt += dt; b.flash -= dt; b.cv = Math.max(0, b.cv - dt); if (T) { b.tx = lerp(b.tx, T.x, dt * 2); b.ty = lerp(b.ty, T.y - 14, dt * 2); }
+  if (T || den || b.st === 7) b.away = 0; else { b.away = (b.away || 0) + dt; if (b.away > 14) { G.boss = null; G.sys('La Tormenta Umbría se ha marchado...'); G.setWeather(0); return; } }
+  const W = G.world, suelo = W.topAt(Math.floor(b.x / TS)) * TS, come = b.st in COME && b.com < COMIDA, vaga = b.st === 5 || b.st < 3 ? 210 : b.st === 4 || b.st === 7 ? 0 : 50; let gx = b.tx + Math.sin(b.bt * .3) * vaga, gy = b.ty - [70, 70, 112, 146, 110, 140, 158, 0][b.st] + Math.sin(b.bt * .9) * 10;
+  if (b.st < 6) gy = Math.min(gy, suelo - 60); if (b.st === 4) gx = b.x; if (b.st === 7) { gx = b.x; gy = b.mu > 0 ? suelo - 130 + b.mu * 6 : b.y; }
+  const sp = b.st < 2 ? 1.5 : .8; b.vx = lerp(b.vx, clamp((gx - b.x) * sp, -110, 110), dt * 2); b.vy = lerp(b.vy, clamp((gy - b.y) * sp * 1.4, -120, 120), dt * 2.4); b.x = clamp(b.x + b.vx * dt, 60, W.w * TS - 60); b.y += b.vy * dt;
+  if (b.st === 7) return morir(b, dt, den); if (b.tr > 0) { b.tr -= dt; return; } if (b.st === 4) { b.tm += dt; if (b.tm > 11) evoluciona(b); return; } if (!T) return;
+  if (come) { b.ce += dt * COME[b.st]; while (b.ce >= 1) { b.ce--; if (comer(b)) b.com++; } if (b.com >= COMIDA) { b.com = COMIDA; if (b.st !== 3 && b.st !== 6) return evoluciona(b); } }
+  for (const m of bossBeams(b)) for (const c of G.mobs.values()) if (inBeam(m, c.x, c.y - 8)) { c.vy = -95; c.vx = lerp(c.vx, clamp((m.x - c.x) * 2, -90, 90), .3); if (Math.hypot(m.x - c.x, m.y - c.y + 8) < 34) { G.mobs.delete(c.id); G.fx('puf', c.x, c.y - 8); } }
+  b.sh -= dt; if (b.sh <= 0) { b.sh = [2, 1.8, 2.8, 2.8, 9, 2.6, 2.8][b.st]; const o = b.st < 2 ? [[-34, -30], [0, -40], [34, -30]][irnd(0, 2)] : [rnd(-30, 30), 0], x = b.x + o[0], y = b.y + o[1], a = Math.atan2(T.y - 14 - y, T.x - x); G.addProj({ k: 'craneo', x, y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, dmg: b.st < 2 ? 3 : 4, foe: 1 }); G.fx('sfx', x, y, 'craneo'); }
+  if (b.st >= 3 && Math.random() < dt * .1 && G.mobs.size < 14) G.spawnMob('murcielago', b.x, b.y);
 }
-function bossHurt(b, dmg) {
-  if (b.tr > 0) return; b.hp -= dmg; b.flash = .12; if (b.hp > 0) return;
-  if (b.st < 5) { b.st++; b.max = b.hp = BOSS_HP[b.st] * b.k; b.tr = 2.4; b.sh = 2; G.fx('evo', b.x, b.y, b.st); G.sys(['', '¡La oscuridad infecta al guardián!', '¡Ha despertado la tormenta!', '¡Le han crecido tres cabezas!', '¡NUEVE CABEZAS! ¡Cuidado con los rayos!', '¡Se ha partido! ¡Golpea el núcleo!'][b.st]); }
-  else { G.fx('muerte', b.x, b.y); for (let i = 0; i < 3; i++) G.addDrop('nucleo_umbrio', 1, b.x + rnd(-20, 20), b.y); G.addDrop('cristal', 8, b.x, b.y); G.addDrop('lingote_oro', 6, b.x, b.y); G.addDrop('manzana_dorada', 2, b.x, b.y); G.boss = null; G.sys('¡HAS DERROTADO A LA TORMENTA UMBRÍA!'); G.setWeather(0); G.rule(3, 'tormenta_umbria', b.x, b.y); }
+/* espera a que salgan los jugadores y luego se deshace poco a poco */
+function morir(b, dt, den) {
+  b.tm += dt; if (den && b.tm < 48) return; b.mu += dt; if (Math.random() < dt * 3) G.fx(Math.random() < .3 ? 'trozo' : 'puf', b.x + rnd(-90, 90), b.y + rnd(-70, 70)); if (b.mu < 16) return;
+  G.fx('muerte', b.x, b.y); for (let i = 0; i < 3; i++) G.addDrop('nucleo_umbrio', 1, b.x + rnd(-20, 20), b.y); G.addDrop('cristal', 8, b.x, b.y); G.addDrop('lingote_oro', 6, b.x, b.y); G.addDrop('manzana_dorada', 2, b.x, b.y); G.boss = null; G.sys('¡HAS DERROTADO A LA TORMENTA UMBRÍA!'); G.setWeather(0); G.rule(3, 'tormenta_umbria', b.x, b.y);
 }
+/* por fuera los golpes no le quitan vida: avisa de lo que hay que hacer */
+function bossHurt(b) {
+  if (b.st === 7) return; b.flash = .12; if (b.tr > 0 || G.now < (b.av || 0)) return; b.av = G.now + 9; G.sys(b.st === 3 ? 'Los golpes no bastan: tírale la Bomba formidable.' : b.st === 4 ? 'Está destrozada... ¡prepárate!' : b.st === 6 ? 'Por fuera es invencible: entra por el agujero.' : 'Los golpes no le afectan. Evoluciona al comer ' + COMIDA + ' bloques.');
+}
+/* la bomba sólo estalla en la fase de tres cabezas; en las demás rebota y se recupera */
+function bossBomba(b, q) {
+  if (b.st === 3 && b.tr <= 0) { G.fx('muerte', b.x, b.y); evoluciona(b); return true; } b.flash = .12; G.sys(b.st > 3 ? 'La bomba ya no le hace efecto.' : 'Todavía no: tírasela cuando tenga tres cabezas.'); G.addDrop('bomba_formidable', 1, q.x, q.y, 0, 60, 1); return false;
+}
+/* golpe de un jugador, por fuera o por dentro */
+function bossGolpe(p, dmg) { const b = G.boss, x = p.x + p.face * 16, y = p.y - 16; if (!b) return; if (dentro(p)) denGolpe(b, x, y, 26, dmg); else if (bossHitTest(b, x, y, 26)) { bossHurt(b); G.fx('golpe', p.x + p.face * 22, p.y - 22, 0); } }

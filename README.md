@@ -10,7 +10,11 @@ Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores
 - Supervivencia y creativo, unas 60 recetas y objetos, día y noche, lluvia, nieve y tormenta. La hora y el clima sólo se pueden elegir en creativo.
 - Cofres de 27 huecos y camas para dormir hasta la mañana y volver a aparecer. En grupo, amanece cuando todos están en la cama.
 - Aviso dentro de la app cuando hay una versión nueva, con descarga e instalación.
-- El mod inicial **Combate: Tormenta Umbría**, un jefe con seis formas.
+- El mod inicial **Combate: Tormenta Umbría**:
+  - Se invoca armando una T: bloque de comandos en el centro, arena de almas a los lados y debajo, y tres calaveras umbrías arriba.
+  - Evoluciona cada vez que come 480 bloques. Los golpes no le afectan.
+  - Con tres cabezas hay que tirarle la Bomba formidable. Queda destrozada y después revive.
+  - Con nueve cabezas se entra por el agujero del centro. Dentro hay que derrotar a dos cabezas y golpear cuatro veces el cubo, una cada diez segundos. Luego se sale y se deshace poco a poco.
 - Taller de mods: pintar bloques, objetos y criaturas animadas (hasta 4 cuadros), crear reglas del tipo «al romper X, haz Y» y cambiar la gravedad, el salto o la duración del día.
 - Los mods se comparten como un código de texto. Son datos, nunca código ejecutable, y se validan al recibirlos.
 - Multijugador local de hasta 8 jugadores. El anfitrión envía el mundo y sus mods a quien se une.
@@ -22,6 +26,7 @@ Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores
 | Juego (JavaScript y canvas, sin dependencias) | `app/src/main/assets/js` |
 | Contenedor Android, guardado y pantalla completa | `MainActivity.java` |
 | Aviso, descarga e instalación de versiones nuevas | `Actualizador.java` |
+| El jefe y su interior | `boss.js`, `dentro.js` |
 | Red local (TCP 47810, anuncio UDP 47811) | `Red.java` |
 
 Todo el arte se genera por código a partir de una paleta común (`core.js`, `sprites.js`, `boss.js`, `title.js`). No hay imágenes ni sonidos de terceros.

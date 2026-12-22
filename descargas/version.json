@@ -1,11 +1,11 @@
 {
-  "codigo": 5,
-  "nombre": "1.4",
-  "sha256": "b6937eddcb3d29a5b2a91889a11f431f1cc1d5a8758bf54f2e82856d3e5e6d1a",
+  "codigo": 6,
+  "nombre": "1.5",
+  "sha256": "d4d95dffa0249ee7fe620170c2c1b59b90a014edcd79f860ed299aea9371f6c5",
   "novedades": [
-    "Cofres para guardar tus objetos",
-    "Camas para dormir y volver a aparecer",
-    "La hora y el clima sólo se cambian en modo creativo",
-    "La app avisa cuando hay una versión nueva"
+    "El jefe se invoca con la estructura del dibujo y crece comiendo bloques",
+    "Bomba formidable para la fase de tres cabezas",
+    "Se entra en el jefe para derrotarlo por dentro",
+    "Los rayos tractores ya no se apagan"
   ]
 }

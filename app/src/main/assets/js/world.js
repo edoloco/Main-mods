@@ -6,7 +6,7 @@ const dec = (s, n) => { const b = atob(s), a = new Uint8Array(n); let k = 0; for
 class World {
   constructor(w, h) { this.w = w; this.h = h; this.fg = new Uint8Array(w * h); this.bg = new Uint8Array(w * h); this.lv = new Uint8Array(w * h); this.chunks = new Map(); this.top = new Int16Array(w).fill(-1); this.queue = new Set(); this.cofres = {}; this.spawn = [w / 2 | 0, 40]; this.lw = 0; }
   in(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
-  get(x, y) { return x < 0 || x >= this.w || y >= this.h ? BID.roca_eterna : y < 0 ? 0 : this.fg[y * this.w + x]; }
+  get(x, y) { return x >= this.w + 40 ? DEN.get(x - this.w, y) : x < 0 || x >= this.w || y >= this.h ? BID.roca_eterna : y < 0 ? 0 : this.fg[y * this.w + x]; }
   gbg(x, y) { return this.in(x, y) ? this.bg[y * this.w + x] : 0; }
   solid(x, y) { const b = BLOCKS[this.get(x, y)]; return !!(b && b.solid); }
   opaque(x, y) { const b = BLOCKS[this.get(x, y)]; return !!(b && b.solid && !b.clear); }

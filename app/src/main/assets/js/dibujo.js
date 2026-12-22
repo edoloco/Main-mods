@@ -28,6 +28,7 @@ if (DIBUJO) {
       vidrio: cu('bbbbbbbb\nb..w...b\nb.w....b\nbw.....b\nb.....wb\nb....w.b\nb...w..b\nbbbbbbbb'), mesa: cu('oooooooo\ntttttttt\nccgcccgc\nccgccggg\ncccccccc\ntc....ct\ntc....ct\ntc....ct', { ...C, o: '#e0a060', c: '#9a6238' }), horno: cu('eeeeeeee\neggggggE\neeeeeeee\nekkkkkke\nekrookke\nekroyoke\nekryyoke\neeeeeeee'.replace('E', 'e')),
       lampara: cu('tttttttt\ntyyooyyt\ntywyyyyt\ntoyyyyot\ntoyyyyot\ntyyyyyyt\ntyyooyyt\ntttttttt'), dinamita: cu('rRrrRrrR\nrRrrRrrR\nwwwwwwww\nwkkwkwkw\nwwkwkkkw\nwwwwwwww\nrRrrRrrR\nrRrrRrrR', { ...C, R: '#ca0000' }), cactus: cu('.VvVvVV.\n.VvVvVV.\nwVvVvVV.\n.VvVvVVw\n.VvVvVV.\n.VvVvVV.\nwVvVvVV.\n.VvVvVVw'),
       escalera: cu('.m....m.\n.mmmmmm.\n.m....m.\n.m....m.\n.mmmmmm.\n.m....m.\n.m....m.\n.mmmmmm.'), plataforma: cu('cccccccc\nmmmmmmmm\n.m....m.' + '\n........'.repeat(5)), puerta: cu('..mmmm..\n..mccm..\n..mccm..\n..mmmm..\n..mmym..\n..mccm..\n..mccm..\n..mmmm..'), puerta_abierta: cu('mm......\n'.repeat(8)),
+      arena_almas: plano(P.pelo, [['#4a2a19', 34, 2, 1], [P.tierra2, 18, 1, 1]]), calavera_umbria: cu('gggggggg\ngeeeeeeg\ngeeeeeeg\ngkkeekkg\ngkkeekkg\ngeekkeeg\ngkwkwkwg\neeeeeeee', { ...C, g: '#747474', e: '#5f5f5f' }), bloque_comandos: cu('oooooooo\nowwwwwwo\nowkwpwwo\nowwwwvwo\nowwpkwwo\nowvwwpwo\nowwwwwwo\noooooooo'),
       cofre: cu('........\n.tttttt.\ntccccccT\ntccccccT\nTTTyyTTT\ntccyyccT\ntccccccT\nTTTTTTTT'), cama: cu('........\n........\nt.......\ntwww....\ntwwwrrrr\ntgggRRRR\ntttttttt\nt.......', { ...C, R: '#ca0000' }), cama_pie: cu('........\n........\n........\n.......t\nrrrrrrrt\nRRRRRRRt\ntttttttt\n.......t', { ...C, R: '#ca0000' }),
       flor_roja: cu('..rr....\n.ryyr...\n.ryyr...\n..rr....\n..V.....\n.VV.V...\n..VV....\n..V.....'), flor_azul: cu('....bb..\n...bwwb.\n...bwwb.\n....bb..\n....V...\n..V.V...\n...VV...\n....V...'), seta: cu(V8.repeat(3) + '..rrrr..\n.rwrrwr.\n.rrrrrr.\n...ww...\n...ww...'), arbusto: cu(V8.repeat(2) + 't..t..t.\n.t.t.t..\n..ttt..t\nt..t.tt.\n.ttttt..\n...t....'),
       antorcha: ['...y....\n..yyo...\n..yoo...', '....y...\n...yy...\n..yoo...', '........\n...yo...\n..yyo...', '..y.....\n..yy....\n...oo...'].map(s => cu(s + '\n...oo...\n...tt...\n...tt...\n...tt...\n...tt...')),
@@ -91,10 +92,11 @@ if (DIBUJO) {
   const FOTO = {
     2: [[375, 250, 300, 150, 150, 150, 0]],
     3: [[230, 381, 208, 313, 100, 99, -.6], [416, 466, 366, 404, 99, 96, 0], [616, 389, 558, 333, 98, 97, .5]],
-    4: [[277, 211, 243, 153, 90, 97, -.7], [561, 208, 491, 144, 98, 101, .65], [446, 321, 393, 269, 91, 81, 0], [145, 438, 125, 400, 51, 53, -.6], [227, 443, 199, 411, 54, 51, 0], [314, 449, 269, 416, 60, 54, .55], [548, 471, 526, 433, 50, 53, -.35], [619, 466, 595, 433, 50, 53, 0], [699, 468, 659, 431, 55, 55, .7]],
+    5: [[444, 322, 391, 268, 93, 80, 0], [144, 439, 123, 400, 53, 54, -.7], [696, 468, 655, 431, 55, 57, .6]],
+    6: [[277, 211, 243, 153, 90, 97, -.7], [561, 208, 491, 144, 98, 101, .65], [446, 321, 393, 269, 91, 81, 0], [145, 438, 125, 400, 51, 53, -.6], [227, 443, 199, 411, 54, 51, 0], [314, 449, 269, 416, 60, 54, .55], [548, 471, 526, 433, 50, 53, -.35], [619, 466, 595, 433, 50, 53, 0], [699, 468, 659, 431, 55, 55, .7]],
   };
-  const ESC = { 2: [128 / 800, 64, 64], 3: [200 / 800, 98, 104], 4: [210 / 800, 105, 100] }; BODY[2] = [118, 112]; BODY[3] = [188, 180]; BODY[4] = [200, 196];
-  for (const st in FOTO) { const [k, cx, cy] = ESC[st], [w, h] = BODY[st], dy = st === '4' ? 12 : 0; HEADS[st] = FOTO[st].map((q, i) => [(q[0] * k - cx) / w, (q[1] * k + dy - cy) / h, st !== '4' || i < 3 ? 1 : 0, q[6]]); }
+  const ESC = { 2: [128 / 800, 64, 64], 3: [200 / 800, 98, 104], 5: [200 / 800, 98, 94], 6: [210 / 800, 105, 100] }; BODY[2] = [118, 112]; BODY[3] = [188, 180]; BODY[5] = [190, 176]; BODY[6] = [200, 196]; BOCA[0] = 10; BOCA[1] = 32;
+  for (const st in FOTO) { const [k, cx, cy] = ESC[st], [w, h] = BODY[st], dy = st === '6' ? 12 : 0; HEADS[st] = FOTO[st].map((q, i) => [(q[0] * k - cx) / w, (q[1] * k + dy - cy) / h, i < { 2: 1, 3: 3, 5: 1, 6: 3 }[st] ? 1 : 0, q[6]]); }
   const cabeza = (st, i, open, bl, hurt) => una(['cb', st, i, open, bl, hurt].join(), () => {
     const q = FOTO[st][i], k = ESC[st][0]; if (st === 2) { const p = new Pix(8, 13); p.rect(1, 0, 6, 6, P.negro); for (let x = 0; x < 6; x++) p.px(1 + x, 6, x & 1 ? P.negro : P.blanco).px(1 + x, 7 + open, x & 1 ? P.blanco : P.negro); if (open) p.rect(1, 7, 6, open, P.negro); if (!bl) p.rect(3, 3, 2, 2, HAZ); else p.rect(3, 4, 2, 1, HAZ); return { c: (hurt ? roja(p) : p).canvas(), k: E, x: 4 * E, y: 4 * E }; }
     const w = Math.round(q[4] * k), h = Math.round(q[5] * k), big = w > 18, jh = big ? 9 + open * 2 : 5 + open, p = new Pix(w + 4, h + jh + 6), X = 2; p.rect(X, 0, w, h, P.negro);
@@ -114,19 +116,19 @@ if (DIBUJO) {
   drawBoss = (g, b, cx, cy, now) => {
     const t = b.bt, hurt = b.flash > 0 ? 1 : 0, X = Math.round(b.x - cx) + (b.tr > 0 ? Math.round(Math.sin(now / 20) * 2) : 0), Y = Math.round(b.y - cy); g.imageSmoothingEnabled = false; if (b.st > 1) drawGlow(g, X, Y, b.st === 2 ? 100 : 150, HAZ, .6);
     if (b.st < 2) {
-      const n = b.st ? clamp(Math.floor((b.grow || 0) * 11) + 1, 1, 11) : 0, x = X - 60, y = Y - 64 + Math.round(Math.sin(t * 2) * 2); if (n) { mecer(g, guardian(n, -1, hurt), x, y, E, t, 2, 1); motas(g, X, Y, t, 58, 3 + n, 4); }
+      const n = b.st ? clamp(Math.floor(b.com / COMIDA * 11) + 1, 1, 11) : 0, x = X - 60, y = Y - 64 + Math.round(Math.sin(t * 2) * 2); if (n) { mecer(g, guardian(n, -1, hurt), x, y, E, t, 2, 1); motas(g, X, Y, t, 58, 3 + n, 4); }
       g.drawImage(guardian(n, 3, hurt), x, y, 128, 128); for (let i = 0; i < 3; i++) g.drawImage(guardian(n, i, hurt), x + Math.round(Math.sin(t * 1.3 + i) * 2), y + Math.round(Math.sin(t * 2.4 + i * 1.9) * 3), 128, 128); return;
     }
-    if (b.st === 5) {
+    if (b.st === 4) {
       const P5 = (k, x, y, i) => { const c = capa(k, hurt); mecer(g, c, X + x + Math.round(Math.sin(t * .9 + i * 2) * 3), Y + y + Math.round(Math.sin(t * 1.4 + i * 1.7) * 4), 1, t + i, 2, 2); }; motas(g, X, Y, t, 92, 14, 4);
       P5('n1', -146, -42, 0); P5('n3', 38, -96, 1); P5('n4', 6, 26, 2); g.drawImage(capa('n2', hurt), X - 58, Y - 41); const s = 1.5 + Math.sin(t * 6) * .15; drawGlow(g, X, Y + 8, 36, P.naranja, .9); g.drawImage(capa('nu', hurt), Math.round(X - 8 * s), Math.round(Y + 8 - 7.5 * s), Math.round(16 * s), Math.round(15 * s)); return;
     }
-    const [, ox, oy] = ESC[b.st]; motas(g, X, Y, t, BODY[b.st][0] * .52, b.st * 4, 4); if (b.st === 2) mecer(g, capa(b.hp > b.max * .5 ? 't1' : 't2', hurt), X - ox, Y - oy, E, t, 2, 1); else mecer(g, capa(b.st === 3 ? 'c3' : 'c4', hurt), X - ox, Y - oy, 1, t, 3, 2);
-    if (b.st === 4 && b.hp < b.max * .5) { g.fillStyle = P.azul; for (const [a, c, w, h] of [[-23, -64, 4, 5], [4, -48, 8, 4], [-6, -24, 3, 3]]) g.fillRect(X + a, Y + c, w, h); }
+    const [, ox, oy] = ESC[b.st]; motas(g, X, Y, t, BODY[b.st][0] * .52, b.st * 3, 4); if (b.st === 2) mecer(g, capa(b.com < COMIDA / 2 ? 't1' : 't2', hurt), X - ox, Y - oy, E, t, 2, 1); else mecer(g, capa({ 3: 'c3', 5: 'c5', 6: 'c4' }[b.st], hurt), X - ox, Y - oy, 1, t, 3, 2);
+    if (b.st === 6) { g.fillStyle = P.azul; for (const [a, c, w, h] of [[-23, -64, 4, 5], [4, -48, 8, 4], [-6, -24, 3, 3]]) g.fillRect(X + a, Y + c, w, h); }
     for (const q of bossHeads(b)) { const open = b.tr > 0 ? 3 : Math.round((Math.sin(t * 2.2 + q.i * 1.4) * .5 + .5) * (b.st === 2 ? 1 : 3)), h = cabeza(b.st, q.i, open, (t * .4 + q.i * .23) % 1 > .95 ? 1 : 0, hurt); g.drawImage(h.c, Math.round(q.x - cx - h.x) + X - Math.round(b.x - cx), Math.round(q.y - cy - h.y), h.c.width * h.k, h.c.height * h.k); }
   };
   /* rayos planos y translúcidos */
-  drawBeams = (g, b, cx, cy) => { g.fillStyle = HAZ; for (const m of bossBeams(b)) { const x = m.x - cx, y = m.y - cy, L = a => [x + Math.sin(a) * m.len, y + Math.cos(a) * m.len], r = m.i < 3 ? 3 : 2; g.globalAlpha = .55; poly(g, [[x - r, y], [x + r, y], L(m.a + m.w), L(m.a - m.w)]); } g.globalAlpha = 1; };
+  drawBeams = (g, b, cx, cy, l) => { g.fillStyle = l ? '#d9b8ff' : HAZ; for (const m of l || bossBeams(b)) { const x = m.x - cx, y = m.y - cy, L = a => [x + Math.sin(a) * m.len, y + Math.cos(a) * m.len], r = m.i < 3 ? 3 : 2; g.globalAlpha = l ? .3 : .55; poly(g, [[x - r, y], [x + r, y], L(m.a + m.w), L(m.a - m.w)]); } g.globalAlpha = 1; };
   skull = (s, open) => una('sk' + open, () => D('.gggggg.\n.gggggg.\n.pggpgg.\n.pggpgg.\n.gggggg.\n' + (open ? '.kkkkkk.\n' : '') + '.wkwkwk.\n' + (open ? '........' : '........\n........'), C).canvas());
 
   /* ----- interfaz: gris, negro y blanco, como el chat y la tienda dibujados ----- */
