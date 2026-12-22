@@ -15,6 +15,7 @@ const DEF_BLOCKS = [
   ['roca_eterna', 'Roca eterna', { hard: Infinity }], ['arenisca', 'Arenisca', { hard: 1.6, pick: 1 }], ['lampara', 'Lámpara', { hard: .5, light: [1, .85, .55], snd: 'glass' }], ['hojas_pino', 'Hojas de pino', { hard: .2, solid: 0, leaf: 1, snd: 'soft' }],
   ['hielo', 'Hielo', { hard: .6, ice: 1, snd: 'glass' }], ['puerta', 'Puerta', { hard: .8, tool: 'hacha', door: 1, clear: 1, snd: 'wood' }], ['puerta_abierta', 'Puerta', { hard: .8, solid: 0, drop: 'puerta', noitem: 1, snd: 'wood' }], ['plataforma', 'Plataforma', { hard: .4, solid: 0, plat: 1, snd: 'wood' }],
   ['arbol', 'Árbol', { hard: 1.5, solid: 0, tex: 'tronco', tool: 'hacha', drop: 'tronco', noitem: 1, trunk: 1, snd: 'wood' }], ['arbusto', 'Arbusto seco', { hard: .05, solid: 0, plant: 1, drop: 'palo', snd: 'wood' }], ['pasto_nieve', 'Pasto nevado', { hard: .05, solid: 0, plant: 1, anim: 1, drop: null, noitem: 1, snd: 'soft' }],
+  ['cofre', 'Cofre', { hard: 1.4, tool: 'hacha', solid: 0, snd: 'wood' }], ['cama', 'Cama', { hard: .6, tool: 'hacha', solid: 0, icon: 'cama', snd: 'wood' }], ['cama_pie', 'Cama', { hard: .6, tool: 'hacha', solid: 0, drop: 'cama', noitem: 1, snd: 'wood' }],
 ];
 const DEF_ITEMS = [
   ['palo', 'Palo'], ['carbon', 'Carbón'], ['hierro', 'Hierro crudo'], ['oro', 'Oro crudo'], ['lingote_hierro', 'Lingote de hierro'], ['lingote_oro', 'Lingote de oro'], ['cristal', 'Cristal'], ['amatista', 'Amatista'],
@@ -29,7 +30,7 @@ for (const m in TIER) { const [lv, n, sp, dm] = TIER[m]; DEF_ITEMS.push(['pico_'
 const RECIPES = [
   ['tablas', 4, { tronco: 1 }], ['palo', 4, { tablas: 2 }], ['mesa', 1, { tablas: 4 }], ['antorcha', 4, { palo: 1, carbon: 1 }], ['antorcha', 2, { palo: 1, gel: 1 }],
   ['pico_madera', 1, { tablas: 3, palo: 2 }, 'mesa'], ['espada_madera', 1, { tablas: 2, palo: 1 }, 'mesa'], ['hacha_madera', 1, { tablas: 3, palo: 2 }, 'mesa'],
-  ['pico_piedra', 1, { adoquin: 3, palo: 2 }, 'mesa'], ['espada_piedra', 1, { adoquin: 2, palo: 1 }, 'mesa'], ['hacha_piedra', 1, { adoquin: 3, palo: 2 }, 'mesa'], ['horno', 1, { adoquin: 8 }, 'mesa'],
+  ['pico_piedra', 1, { adoquin: 3, palo: 2 }, 'mesa'], ['espada_piedra', 1, { adoquin: 2, palo: 1 }, 'mesa'], ['hacha_piedra', 1, { adoquin: 3, palo: 2 }, 'mesa'], ['horno', 1, { adoquin: 8 }, 'mesa'], ['cofre', 1, { tablas: 8 }, 'mesa'], ['cama', 1, { lana: 3, tablas: 3 }, 'mesa'],
   ['lingote_hierro', 1, { hierro: 1, carbon: 1 }, 'horno'], ['lingote_oro', 1, { oro: 1, carbon: 1 }, 'horno'], ['carne_asada', 1, { carne: 1 }, 'horno'], ['vidrio', 2, { arena: 2 }, 'horno'], ['ladrillo', 4, { tierra: 4, carbon: 1 }, 'horno'], ['piedra', 1, { adoquin: 1 }, 'horno'],
   ['pico_hierro', 1, { lingote_hierro: 3, palo: 2 }, 'mesa'], ['espada_hierro', 1, { lingote_hierro: 2, palo: 1 }, 'mesa'], ['hacha_hierro', 1, { lingote_hierro: 3, palo: 2 }, 'mesa'],
   ['pico_cristal', 1, { cristal: 3, palo: 2 }, 'mesa'], ['espada_cristal', 1, { cristal: 2, palo: 1 }, 'mesa'], ['hacha_cristal', 1, { cristal: 3, palo: 2 }, 'mesa'],
@@ -82,7 +83,7 @@ function addBlock(k, name, o, tex) {
   const m = {}; for (let i = 0; i < t[0].d.length; i++) if (t[0].d[i] >= 0) m[t[0].d[i]] = (m[t[0].d[i]] || 0) + 1; b.cols = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => '#' + (+e[0]).toString(16).padStart(6, '0'));
   if (b.cover) b.cols = R[b.cover].slice(2, 5).concat(b.cols.slice(0, 1));
   BLOCKS.push(b); BID[k] = id;
-  if (!o.noitem) { let ic; if (b.solid && !b.door || b.leaf || k === 'mesa' || k === 'horno') { let src = t[0]; if (b.cover) { src = new Pix(16, 16).blit(t[0], 0, 0); const r = R[b.cover]; for (let x = 0; x < 16; x++) { const h = 5 + (hash(x, 1) * 3 | 0); src.rect(x, 0, 1, h, r[3]).rect(x, 0, 1, 3, r[4]).px(x, h, r[1]); } } ic = blockIcon(src); } else ic = t[0].clone().outline(R.gris[0]); addItem(k, name, { block: id, kind: 'bloque' }, ic); }
+  if (!o.noitem) { let ic; if (o.icon) ic = ICON[o.icon]; else if (b.solid && !b.door || b.leaf || k === 'mesa' || k === 'horno') { let src = t[0]; if (b.cover) { src = new Pix(16, 16).blit(t[0], 0, 0); const r = R[b.cover]; for (let x = 0; x < 16; x++) { const h = 5 + (hash(x, 1) * 3 | 0); src.rect(x, 0, 1, h, r[3]).rect(x, 0, 1, 3, r[4]).px(x, h, r[1]); } } ic = blockIcon(src); } else ic = t[0].clone().outline(R.gris[0]); addItem(k, name, { block: id, kind: 'bloque' }, ic); }
   return id;
 }
 /* Reconstruye el catálogo con los mods activos (se llama al entrar en un mundo) */

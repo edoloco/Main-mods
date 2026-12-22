@@ -58,6 +58,10 @@ function buildTextures() {
   TEX.escalera = T16(p => { p.rect(2, 0, 2, 16, R.madera[3]).rect(12, 0, 2, 16, R.madera[3]).rect(2, 0, 1, 16, R.madera[4]).rect(13, 0, 1, 16, R.madera[1]); for (let y = 2; y < 16; y += 5) p.rect(3, y, 10, 1, R.madera[5]).rect(3, y + 1, 10, 1, R.madera[2]); });
   TEX.plataforma = T16(p => { p.rect(0, 0, 16, 1, R.madera[5]).rect(0, 1, 16, 2, R.madera[3]).rect(0, 3, 16, 1, R.madera[1]).rect(2, 4, 2, 2, R.madera[1]).rect(12, 4, 2, 2, R.madera[1]).rect(8, 0, 1, 4, R.madera[1]); });
   TEX.puerta = T16(p => { p.rect(5, 0, 6, 16, R.madera[3]).rect(5, 0, 1, 16, R.madera[5]).rect(10, 0, 1, 16, R.madera[1]).rect(7, 2, 2, 5, R.madera[2]).rect(7, 9, 2, 5, R.madera[2]).px(9, 8, R.oro[3]); });
+  TEX.cofre = T16(p => { p.rect(1, 3, 14, 13, R.madera[2]).rect(2, 4, 12, 4, R.madera[4]).rect(2, 4, 12, 1, R.madera[5]).rect(2, 9, 12, 6, R.madera[3]).rect(2, 14, 12, 1, R.madera[1]).rect(1, 8, 14, 1, R.madera[0]); for (const x of [3, 12]) p.rect(x, 4, 1, 11, R.madera[1]); p.rect(7, 7, 2, 4, R.oro[3]).px(7, 7, R.oro[5]).px(8, 10, R.oro[1]); });
+  const manta = (p, x, w) => p.rect(x, 8, w, 4, R.rojo[3]).rect(x, 8, w, 1, R.rojo[4]).rect(x, 11, w, 1, R.rojo[1]);
+  TEX.cama = T16(p => { p.rect(0, 4, 2, 12, R.madera[3]).rect(0, 4, 1, 12, R.madera[4]).rect(2, 12, 14, 2, R.madera[2]).rect(2, 12, 14, 1, R.madera[3]); manta(p, 9, 7); p.rect(2, 8, 7, 4, R.hueso[4]).rect(3, 7, 5, 2, R.hueso[5]).rect(2, 11, 7, 1, R.hueso[2]); });
+  TEX.cama_pie = T16(p => { p.rect(0, 12, 14, 2, R.madera[2]).rect(0, 12, 14, 1, R.madera[3]).rect(14, 7, 2, 9, R.madera[3]).rect(15, 7, 1, 9, R.madera[1]); manta(p, 0, 14); });
   TEX.puerta_abierta = T16(p => { p.rect(0, 0, 3, 16, R.madera[2]).rect(0, 0, 1, 16, R.madera[4]).px(2, 8, R.oro[3]); });
   const flor = (c1, c2, c3) => T16(p => { p.rect(7, 9, 1, 7, R.hierba[3]).rect(8, 11, 1, 5, R.hierba[1]).line(4, 12, 7, 14, R.hierba[3]).line(11, 11, 8, 14, R.hierba[2]); p.rect(5, 4, 6, 4, c1).rect(6, 3, 4, 6, c1).rect(5, 4, 3, 2, c2).rect(6, 3, 2, 1, c2).rect(7, 5, 2, 2, c3); });
   TEX.flor_roja = flor(R.rojo[3], R.rojo[4], R.oro[4]); TEX.flor_azul = flor(R.azul[3], R.azul[4], R.oro[3]);
@@ -86,6 +90,7 @@ function toolIcon(kind, m) {
 }
 function buildIcons() {
   const I = (k, f) => { ICON[k] = T16(p => { f(p); p.outline(R.gris[0]); }); };
+  I('cama', p => p.rect(1, 4, 2, 9, R.madera[3]).rect(13, 6, 2, 7, R.madera[2]).rect(3, 10, 10, 2, R.madera[2]).rect(3, 7, 10, 3, R.rojo[3]).rect(3, 7, 10, 1, R.rojo[4]).rect(3, 6, 4, 3, R.hueso[5]).rect(3, 9, 4, 1, R.hueso[2]));
   I('palo', p => p.line(4, 12, 11, 4, R.madera[2], 2).line(4, 12, 11, 4, R.madera[4]));
   const lump = (k, r) => I(k, p => { p.ball(8, 8.5, 5.5, 5, r, { lo: 1 }).px(5, 5, r[r.length - 1]).line(8, 11, 11, 8, r[1]).line(5, 9, 7, 7, r[Math.min(4, r.length - 1)]); });
   lump('carbon', ['#12121a', '#1b1b27', '#2b2c3a', '#44475a', '#7b7f94']); lump('hierro', R.piel); lump('oro', R.oro);
@@ -164,6 +169,7 @@ const ANIM = {
   andar: Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 6.283; return { ff: [Math.cos(a) * 5, Math.max(0, -Math.sin(a)) * 4], fb: [-Math.cos(a) * 5, Math.max(0, Math.sin(a)) * 4], af: -Math.cos(a) * .85, ab: Math.cos(a) * .85, bob: [0, 1, 0, -1][i % 4], head: [0, 0, 1, 0][i % 4], lean: 1 }; }),
   saltar: [{ ff: [3, 4], fb: [-3, 1], af: -.7, ab: 2.3, bob: -1, lean: 1 }, { ff: [3, 3], fb: [-4, 0], af: -.9, ab: 2.1, bob: -1, lean: 1 }],
   caer: [{ ff: [2, 2], fb: [-3, 3], af: -2.2, ab: 2.5, bob: 0, head: -1 }, { ff: [3, 1], fb: [-2, 4], af: -2.5, ab: 2.7, bob: 0, head: -1 }],
+  dormir: [{ ff: [-1, 0], fb: [1, 0], af: 0, ab: 0, blink: 1 }],
   trepar: [0, 1, 2, 3].map(i => ({ ff: [-1, i < 2 ? 3 : 0], fb: [1, i < 2 ? 0 : 3], af: [2.9, 2.5, 2.1, 2.5][i], ab: [2.1, 2.5, 2.9, 2.5][i] })),
 };
 const SWING = [2.9, 2.6, 1.9, 1.1, .5, .2];

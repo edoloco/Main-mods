@@ -1,0 +1,11 @@
+{
+  "codigo": 5,
+  "nombre": "1.4",
+  "sha256": "b6937eddcb3d29a5b2a91889a11f431f1cc1d5a8758bf54f2e82856d3e5e6d1a",
+  "novedades": [
+    "Cofres para guardar tus objetos",
+    "Camas para dormir y volver a aparecer",
+    "La hora y el clima sólo se cambian en modo creativo",
+    "La app avisa cuando hay una versión nueva"
+  ]
+}

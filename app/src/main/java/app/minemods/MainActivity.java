@@ -39,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 public final class MainActivity extends Activity {
     private WebView web;
     private Red red;
+    private Actualizador nueva;
     private WifiManager.MulticastLock candado;
     private boolean listo;
     private int izq, der, teclado;
@@ -55,6 +56,7 @@ public final class MainActivity extends Activity {
         }
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         red = new Red(this::evento);
+        nueva = new Actualizador(this, (tipo, datos) -> js("onUpdate(" + JSONObject.quote(tipo) + "," + JSONObject.quote(datos) + ")"));
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(13, 11, 38));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -113,7 +115,7 @@ public final class MainActivity extends Activity {
     @SuppressLint("GestureBackNavigation") @SuppressWarnings("deprecation") @Override public void onBackPressed() { js("onBack()"); }
     @Override protected void onPause() { js("onPauseApp()"); super.onPause(); }
     @Override protected void onResume() { super.onResume(); js("onResumeApp()"); }
-    @Override protected void onDestroy() { red.buscar(false); red.cerrar(); soltar(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { red.buscar(false); red.cerrar(); nueva.cerrar(); soltar(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
 
     private void soltar() { if (candado != null && candado.isHeld()) candado.release(); candado = null; }
 
@@ -184,6 +186,9 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void ready() { runOnUiThread(() -> { listo = true; enviarMargenes(); }); }
+        @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        @JavascriptInterface public void checkUpdate() { nueva.buscar(); }
+        @JavascriptInterface public void installUpdate() { nueva.instalar(); }
         @JavascriptInterface public void exit() { runOnUiThread(MainActivity.this::finish); }
     }
 }

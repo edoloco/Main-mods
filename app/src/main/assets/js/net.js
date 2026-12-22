@@ -19,7 +19,7 @@ const Net = {
   },
   fromClient(c, m) {
     const q = this.conns.get(c); if (!q || !G.world) return; const n = (v, a = -1e5, b = 1e5) => { v = Number(v); return Number.isFinite(v) ? clamp(v, a, b) : 0; }, s = (v, l) => String(v ?? '').slice(0, l);
-    if (m.t === 'hi') { let pid = s(m.pid, 16) || 'j' + c; if (G.players.has(pid)) pid += irnd(100, 999); q.pid = pid; const [sx, sy] = G.world.spawn, p = G.newPlayer(pid, s(m.name, 14) || 'Jugador', n(m.shirt, 0, 7) | 0, sx * TS + 8, sy * TS); G.players.set(pid, p); this.raw(c, JSON.stringify({ t: 'w', pid, world: G.world.save(), mods: ACTIVE.mods.map(x => x.builtin ? { id: x.id } : x), h: G.time, we: G.weather, mode: G.mode, name: G.wname })); G.sys(p.name + ' se ha unido.'); return; }
+    if (m.t === 'hi') { let pid = s(m.pid, 16) || 'j' + c; if (G.players.has(pid)) pid += irnd(100, 999); q.pid = pid; const [sx, sy] = G.world.spawn, p = G.newPlayer(pid, s(m.name, 14) || 'Jugador', n(m.shirt, 0, 7) | 0, sx * TS + 8, sy * TS); G.players.set(pid, p); this.raw(c, JSON.stringify({ t: 'w', pid, world: Object.assign(G.world.save(), { cofres: undefined }), mods: ACTIVE.mods.map(x => x.builtin ? { id: x.id } : x), h: G.time, we: G.weather, mode: G.mode, name: G.wname })); G.sys(p.name + ' se ha unido.'); return; }
     const p = G.players.get(q.pid); if (!p) return; const near = (x, y, d = 260) => Math.hypot(x - p.x, y - p.y) < d;
     switch (m.t) {
       case 'P': p.x = n(m.x); p.y = n(m.y); p.vx = n(m.vx); p.face = m.f < 0 ? -1 : 1; p.an = ANIM[m.an] ? m.an : 'quieto'; p.af = n(m.af, 0, 7) | 0; p.sw = n(m.sw, -1, 6); p.hk = ITEMS[m.hk] ? m.hk : null; p.hp = n(m.hp, 0, 20); if (m.hu && p.hurt <= 0) p.hurt = .6; break;
@@ -28,7 +28,8 @@ const Net = {
       case 'h': G.hitMob(n(m.id), n(m.d, 0, 60), m.f < 0 ? -1 : 1, p.id); break; case 'bh': if (G.boss && near(G.boss.x, G.boss.y, 400)) { bossHurt(G.boss, n(m.d, 0, 60)); G.fx('golpe', p.x + p.face * 22, p.y - 22, n(m.d, 0, 60)); } break;
       case 'a': G.addProj({ k: 'flecha', x: n(m.x), y: n(m.y), vx: n(m.vx, -400, 400), vy: n(m.vy, -400, 400), dmg: n(m.dmg, 1, 50), by: p.id }); break; case 'pr': { const r = G.projs.get(m.id); if (r && r.foe) { r.vx = -r.vx; r.vy = -r.vy; r.foe = 0; } break; }
       case 'd': G.addDrop(s(m.k, 40), n(m.n, 1, 99) | 0, n(m.x), n(m.y), (m.f < 0 ? -1 : 1) * 120, -90, 1.4); break; case 's': G.summon(p.x, p.y); break; case 'tg': { const b = BLOCKS[G.world.get(m.x | 0, m.y | 0)]; if (b && (b.door || b.key === 'puerta_abierta')) G.toggle(m.x | 0, m.y | 0); break; } case 'ig': if (G.world.get(m.x | 0, m.y | 0) === BID.dinamita) G.ignite(m.x | 0, m.y | 0); break;
-      case 'er': G.envRequest({ h: m.h === undefined ? undefined : n(m.h, 0, .999), w: m.w === undefined ? undefined : n(m.w, 0, 2) | 0 }); break; case 'r': if (m.w === 2 || m.w === 4) G.rule(m.w, s(m.k, 40), n(m.x), n(m.y), p.id); break;
+      case 'co': case 'cp': case 'ct': { const x = m.x | 0, y = m.y | 0, k = s(m.k, 40); if (near(x * TS, y * TS)) G.cofreDo({ t: m.t, x, y, k, n: n(m.n, 1, 99) | 0, i: n(m.i, 0, 26) | 0 }, p.id); else if (m.t === 'cp') G.giveTo(p.id, k, n(m.n, 1, 99) | 0); break; }
+      case 'er': if (G.mode === 'crea') G.envRequest({ h: m.h === undefined ? undefined : n(m.h, 0, .999), w: m.w === undefined ? undefined : n(m.w, 0, 2) | 0 }); break; case 'r': if (m.w === 2 || m.w === 4) G.rule(m.w, s(m.k, 40), n(m.x), n(m.y), p.id); break;
       case 'c': { const t = s(m.m, 120); G.say(t, p.name); this.all({ t: 'c', m: t, who: p.name }, null, p.id); break; }
     }
   },
@@ -36,7 +37,7 @@ const Net = {
     if (m.t === 'w') { applyMods(m.mods.map(cleanMod).filter(Boolean)); const mods = ACTIVE.mods; G.begin({ world: World.load(m.world), mods, host: false, mode: m.mode === 'crea' ? 'crea' : 'surv', time: m.h, weather: m.we, name: String(m.name || ''), pid: m.pid }); this.state = ''; UI.go('juego'); return; }
     if (!G.world || UI.scr !== 'juego') return; const W = G.world;
     switch (m.t) {
-      case 'b': W.set(m.x, m.y, m.k ? BID[m.k] || 0 : 0, m.l, m.v); break; case 'g': G.gotItem(m.k, m.n); break; case 'c': G.say(String(m.m).slice(0, 160), m.who, m.who ? null : '#ffc845'); break; case 'e': G.time = m.h; G.weather = m.w; break; case 'fx': if (Array.isArray(m.a)) G.fxLocal(...m.a); break; case 'jm': case 'hl': G.selfMsg(m); break;
+      case 'b': W.set(m.x, m.y, m.k ? BID[m.k] || 0 : 0, m.l, m.v); break; case 'g': G.gotItem(m.k, m.n); break; case 'cf': if (G.cofre && G.cofre.x === m.x && G.cofre.y === m.y && Array.isArray(m.s)) G.verCofre(m); break; case 'c': G.say(String(m.m).slice(0, 160), m.who, m.who ? null : '#ffc845'); break; case 'e': G.time = m.h; G.weather = m.w; break; case 'fx': if (Array.isArray(m.a)) G.fxLocal(...m.a); break; case 'jm': case 'hl': G.selfMsg(m); break;
       case 'S': {
         if (Math.abs(G.time - m.h) > .003) G.time = m.h; const seen = new Set(); for (const a of m.p) { if (a[0] === G.me.id) continue; seen.add(a[0]); let p = G.players.get(a[0]); if (!p) { p = G.newPlayer(a[0], a[1], a[2], a[3], a[4]); G.players.set(a[0], p); } p.tx = a[3]; p.ty = a[4]; p.face = a[5]; p.an = a[6]; p.af = a[7]; p.sw = a[8]; p.hk = a[9]; p.hp = a[10]; if (a[11] && p.hurt <= 0) p.hurt = .6; } for (const id of [...G.players.keys()]) if (id !== G.me.id && !seen.has(id)) G.players.delete(id);
         const sync = (map, arr, make, upd) => { const s = new Set(); for (const a of arr) { s.add(a[0]); let e = map.get(a[0]); if (!e) { e = make(a); e.id = a[0]; map.set(a[0], e); } upd(e, a); } for (const id of [...map.keys()]) if (!s.has(id)) map.delete(id); };
