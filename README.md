@@ -11,6 +11,7 @@ Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores
 - Cofres de 27 huecos y camas para dormir hasta la mañana y volver a aparecer. En grupo, amanece cuando todos están en la cama.
 - Aviso dentro de la app cuando hay una versión nueva, con descarga e instalación.
 - El mod inicial **Combate: Tormenta Umbría**:
+  - En Opciones se puede elegir una canción del teléfono para la pelea. Se queda en ese teléfono: no viene en la app ni se envía a otros jugadores.
   - Se invoca armando una T: bloque de comandos en el centro, arena de almas a los lados y debajo, y tres calaveras umbrías arriba.
   - Evoluciona cada vez que come 480 bloques. Los golpes no le afectan.
   - Con tres cabezas hay que tirarle la Bomba formidable. Queda destrozada y después revive.
@@ -27,6 +28,7 @@ Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores
 | Contenedor Android, guardado y pantalla completa | `MainActivity.java` |
 | Aviso, descarga e instalación de versiones nuevas | `Actualizador.java` |
 | El jefe y su interior | `boss.js`, `dentro.js` |
+| Canción propia para el jefe, elegida en el teléfono | `Musica.java` |
 | Red local (TCP 47810, anuncio UDP 47811) | `Red.java` |
 
 Todo el arte se genera por código a partir de una paleta común (`core.js`, `sprites.js`, `boss.js`, `title.js`). No hay imágenes ni sonidos de terceros.

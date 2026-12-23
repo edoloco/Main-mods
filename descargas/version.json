@@ -1,11 +1,8 @@
 {
-  "codigo": 6,
-  "nombre": "1.5",
-  "sha256": "d4d95dffa0249ee7fe620170c2c1b59b90a014edcd79f860ed299aea9371f6c5",
+  "codigo": 7,
+  "nombre": "1.6",
+  "sha256": "0380cd0836c94bb179b2947ccebfc43aa38dbfa253c60e17262303fd9e0d30d1",
   "novedades": [
-    "El jefe se invoca con la estructura del dibujo y crece comiendo bloques",
-    "Bomba formidable para la fase de tres cabezas",
-    "Se entra en el jefe para derrotarlo por dentro",
-    "Los rayos tractores ya no se apagan"
+    "Elige en Opciones una canción de tu teléfono para la pelea contra el jefe"
   ]
 }

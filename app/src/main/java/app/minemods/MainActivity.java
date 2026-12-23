@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private Red red;
     private Actualizador nueva;
+    private Musica musica;
     private WifiManager.MulticastLock candado;
     private boolean listo;
     private int izq, der, teclado;
@@ -57,6 +58,7 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         red = new Red(this::evento);
         nueva = new Actualizador(this, (tipo, datos) -> js("onUpdate(" + JSONObject.quote(tipo) + "," + JSONObject.quote(datos) + ")"));
+        musica = new Musica(this, (nombre, fallo) -> js("onMusica(" + JSONObject.quote(nombre) + "," + JSONObject.quote(fallo) + ")"));
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(13, 11, 38));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -113,9 +115,10 @@ public final class MainActivity extends Activity {
 
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) inmersivo(); }
     @SuppressLint("GestureBackNavigation") @SuppressWarnings("deprecation") @Override public void onBackPressed() { js("onBack()"); }
-    @Override protected void onPause() { js("onPauseApp()"); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); js("onResumeApp()"); }
-    @Override protected void onDestroy() { red.buscar(false); red.cerrar(); nueva.cerrar(); soltar(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onPause() { js("onPauseApp()"); musica.pausa(true); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); musica.pausa(false); js("onResumeApp()"); }
+    @SuppressWarnings("deprecation") @Override protected void onActivityResult(int p, int r, Intent i) { super.onActivityResult(p, r, i); if (p == Musica.PEDIDO && r == RESULT_OK) musica.recibir(i); }
+    @Override protected void onDestroy() { red.buscar(false); red.cerrar(); nueva.cerrar(); musica.soltar(); soltar(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
 
     private void soltar() { if (candado != null && candado.isHeld()) candado.release(); candado = null; }
 
@@ -189,6 +192,10 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public void checkUpdate() { nueva.buscar(); }
         @JavascriptInterface public void installUpdate() { nueva.instalar(); }
+        @JavascriptInterface public boolean hasBossMusic() { return musica.elegida(); }
+        @JavascriptInterface public void pickBossMusic() { runOnUiThread(musica::elegir); }
+        @JavascriptInterface public void clearBossMusic() { runOnUiThread(musica::quitar); }
+        @JavascriptInterface public void bossMusic(boolean si) { runOnUiThread(() -> musica.sonar(si)); }
         @JavascriptInterface public void exit() { runOnUiThread(MainActivity.this::finish); }
     }
 }

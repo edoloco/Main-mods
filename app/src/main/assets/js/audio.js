@@ -1,5 +1,5 @@
 'use strict';
-/* Sonido sintetizado: no hay archivos de audio */
+/* Sonido sintetizado: no hay archivos de audio. La música del jefe puede ser una canción del teléfono, que reproduce Android */
 const Snd = {
   ac: null, on: store.get('snd') !== false, mus: store.get('mus') !== false, last: {},
   init() { if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; } try { const A = window.AudioContext || window.webkitAudioContext; this.ac = new A(); this.out = this.ac.createGain(); this.out.gain.value = .5; this.out.connect(this.ac.destination); const n = this.ac.sampleRate, b = this.ac.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.nb = b; this.next = this.ac.currentTime + 1; } catch (e) { this.on = false; } },
@@ -14,9 +14,12 @@ const Snd = {
       case 'boom': N(.8, 1.1, 260, .5, 50); T(110, 30, .6, .3, 'sawtooth'); break; case 'trueno': N(1.7, .9, 180, .4, 45); break; case 'craneo': T(300, 90, .3, .08, 'sawtooth'); break; case 'rugido': T(90, 38, 1.5, .28, 'sawtooth'); T(140, 50, 1.3, .16, 'square'); N(1.4, .5, 300, .7, 80); break; case 'muerte': T(300, 60, .6, .15, 'square'); break; case 'chat': T(900, 1200, .06, .06, 'triangle'); break; case 'win': [523, 659, 784, 1047].forEach((f, i) => T(f, f, .22, .1, 'square', i * .13)); break;
     }
   },
+  propia: !!(NB && NB.hasBossMusic && NB.hasBossMusic()), suena: false,
+  /* avisa a Android sólo cuando cambia; true si la canción elegida sustituye a la melodía */
+  jefe(hay) { const si = hay && this.propia && this.mus && this.on; if (si !== this.suena) { this.suena = si; NB.bossMusic(si); } return si; },
   /* melodía tranquila generada sobre una escala pentatónica */
   music(mood) {
-    if (!this.mus || !this.on || !this.ac || this.ac.state !== 'running') return; const a = this.ac; if (this.next < a.currentTime) this.next = a.currentTime + .1; if (this.next - a.currentTime > .3) return;
+    if (this.jefe(mood === 'jefe')) return; if (!this.mus || !this.on || !this.ac || this.ac.state !== 'running') return; const a = this.ac; if (this.next < a.currentTime) this.next = a.currentTime + .1; if (this.next - a.currentTime > .3) return;
     this.st = (this.st || 0) + 1; const boss = mood === 'jefe', beat = boss ? .2 : .42, sc = boss ? [0, 1, 5, 7, 8] : mood === 'noche' ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9], root = boss ? 98 : mood === 'noche' ? 196 : 220, at = this.next - a.currentTime, f = (i, o = 0) => root * 2 ** ((sc[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5) + o) / 12), bar = this.st >> 3;
     if (boss) { this.tone(f(0, -12), f(0, -12), .16, .1, 'sawtooth', at); if (this.st % 4 === 2) this.tone(f([4, 3, 2, 1][bar % 4]), f([4, 3, 2, 1][bar % 4]), .3, .06, 'square', at); }
     else if (bar % 6 < 4) { if (hash(this.st % 16, bar >> 2, 3) > .45) { const n = Math.floor(hash(this.st % 16, bar >> 2, 4) * 8); this.tone(f(n), f(n), 1.1, .05, 'triangle', at); this.tone(f(n) * 2, f(n) * 2, .5, .012, 'sine', at); } if (this.st % 8 === 0) { const n = [0, 3, 1, 2][bar % 4]; this.tone(f(n, -12), f(n, -12), 3, .05, 'sine', at); this.tone(f(n + 2, -12), f(n + 2, -12), 3, .035, 'sine', at); } }
