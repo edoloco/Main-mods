@@ -72,6 +72,11 @@ function buildTextures() {
   TEX.arbusto = T16(p => { p.line(8, 15, 4, 6, R.madera[2]).line(8, 15, 12, 5, R.madera[3]).line(8, 12, 8, 4, R.madera[3]).line(6, 10, 2, 9, R.madera[2]).line(10, 9, 14, 9, R.madera[2]); });
   TEX.antorcha = [0, 1, 2, 3].map(f => T16(p => { p.rect(7, 8, 2, 8, R.madera[3]).rect(8, 8, 1, 8, R.madera[1]); const h = [5, 6, 4, 5][f], dx = [0, 1, 0, -1][f]; p.rect(6, 9 - h, 4, h, R.oro[2]).rect(7 + dx, 8 - h, 2, 2, R.oro[2]).rect(7, 9 - h + 2, 2, h - 2, R.oro[4]).px(7 + dx, 7 - h, R.rojo[4]).px(7, 7, R.oro[5]).px(8, 7, R.oro[5]); }));
   TEX.pasto = [0, 1, 2, 3].map(f => T16(p => { const s = [0, 1, 1, 0][f]; [[3, 7, -2], [5, 5, 0], [8, 6, 1], [10, 4, 0], [12, 7, 2]].forEach(([x, y, l], i) => p.line(x, 15, x + l + s, y + 1, R.hierba[2 + (i & 1)]).px(x + l + s, y, R.hierba[4])); }));
+  const vaiven = f => [0, 1, 1, 0].map(s => T16(p => f(p, s))), H1 = R.hierba, H2 = ['#122a33', '#1d4a4a', '#2c6a5a', '#47916a', '#7fbf86'];
+  TEX.brote = vaiven((p, s) => { p.rect(7, 10, 2, 6, R.madera[3]).rect(8, 10, 1, 6, R.madera[1]); p.rect(3 + s, 7, 4, 3, H1[3]).rect(3 + s, 7, 3, 1, H1[4]).rect(4 + s, 10, 3, 1, H1[1]); p.rect(9 + s, 5, 4, 3, H1[3]).rect(10 + s, 5, 3, 1, H1[4]).rect(9 + s, 8, 3, 1, H1[1]); p.rect(7 + s, 5, 2, 5, H1[2]).px(7 + s, 4, H1[4]); });
+  TEX.brote_pino = vaiven((p, s) => { p.rect(7, 12, 2, 4, R.madera[2]); [[7 + s, 4, 2], [6 + s, 6, 4], [5, 9, 6]].forEach(([x, y, w]) => p.rect(x, y, w, 3, H2[2]).rect(x, y, w >> 1, 1, H2[4]).rect(x, y + 2, w, 1, H2[1])); });
+  TEX.arbolito = vaiven((p, s) => { p.rect(7, 8, 3, 8, R.madera[3]).rect(9, 8, 1, 8, R.madera[1]).rect(7, 8, 1, 8, R.madera[4]); p.rect(2 + s, 2, 11, 7, H1[2]).rect(4 + s, 0, 7, 10, H1[2]).rect(3 + s, 2, 6, 3, H1[3]).rect(5 + s, 1, 4, 1, H1[4]).rect(3 + s, 3, 2, 1, H1[4]).rect(5 + s, 8, 7, 1, H1[1]).rect(9 + s, 5, 3, 2, H1[1]).px(6 + s, 6, H1[4]); });
+  TEX.arbolito_pino = vaiven((p, s) => { p.rect(7, 12, 2, 4, R.madera[2]).rect(8, 12, 1, 4, R.madera[1]); [[7 + s, 0, 2], [5 + s, 2, 6], [4, 5, 8], [2, 9, 12]].forEach(([x, y, w]) => p.rect(x, y, w, 4, H2[2]).rect(x, y, w >> 1, 1, H2[4]).rect(x, y + 3, w, 1, H2[1])); });
   TEX.pasto_nieve = TEX.pasto.map(t => t.map(c => c === hexInt(R.hierba[4]) ? hexInt(R.nieve[4]) : mixInt(c, hexInt(R.nieve[2]), .45)));
 }
 

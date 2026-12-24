@@ -4,7 +4,7 @@ const TS = 16, CHK = 16;
 const enc = a => { const o = []; for (let i = 0; i < a.length;) { let n = 1; while (n < 255 && a[i + n] === a[i]) n++; o.push(n, a[i]); i += n; } let s = ''; for (let i = 0; i < o.length; i += 4096) s += String.fromCharCode.apply(null, o.slice(i, i + 4096)); return btoa(s); };
 const dec = (s, n) => { const b = atob(s), a = new Uint8Array(n); let k = 0; for (let i = 0; i < b.length && k < n; i += 2) { const c = b.charCodeAt(i), v = b.charCodeAt(i + 1); for (let j = 0; j < c && k < n; j++) a[k++] = v; } return a; };
 class World {
-  constructor(w, h) { this.w = w; this.h = h; this.fg = new Uint8Array(w * h); this.bg = new Uint8Array(w * h); this.lv = new Uint8Array(w * h); this.chunks = new Map(); this.top = new Int16Array(w).fill(-1); this.queue = new Set(); this.cofres = {}; this.spawn = [w / 2 | 0, 40]; this.lw = 0; }
+  constructor(w, h) { this.w = w; this.h = h; this.fg = new Uint8Array(w * h); this.bg = new Uint8Array(w * h); this.lv = new Uint8Array(w * h); this.chunks = new Map(); this.top = new Int16Array(w).fill(-1); this.queue = new Set(); this.cofres = {}; this.brotes = {}; this.spawn = [w / 2 | 0, 40]; this.lw = 0; }
   in(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   get(x, y) { return x >= this.w + 40 ? DEN.get(x - this.w, y) : x < 0 || x >= this.w || y >= this.h ? BID.roca_eterna : y < 0 ? 0 : this.fg[y * this.w + x]; }
   gbg(x, y) { return this.in(x, y) ? this.bg[y * this.w + x] : 0; }
@@ -19,11 +19,17 @@ class World {
   dirty(x, y) { const c = this.chunks.get((x >> 4) + ',' + (y >> 4)); if (c) c.dirty = true; }
   topAt(x) { x = clamp(x, 0, this.w - 1); if (this.top[x] < 0) { let y = 0; while (y < this.h && !this.fg[y * this.w + x]) y++; this.top[x] = y; } return this.top[x]; }
   biome(x) { return this.bio ? this.bio[clamp(x | 0, 0, this.w - 1)] : 0; }
-  save() { const keys = {}; BLOCKS.forEach((b, i) => { if (b) keys[i] = b.key; }); return { w: this.w, h: this.h, fg: enc(this.fg), bg: enc(this.bg), lv: enc(this.lv), bio: enc(this.bio), keys, spawn: this.spawn, cofres: this.cofres }; }
+  save() { const keys = {}; BLOCKS.forEach((b, i) => { if (b) keys[i] = b.key; }); return { w: this.w, h: this.h, fg: enc(this.fg), bg: enc(this.bg), lv: enc(this.lv), bio: enc(this.bio), keys, spawn: this.spawn, cofres: this.cofres, brotes: this.brotes }; }
   static load(o) {
     const w = clamp(o.w | 0, 32, 2048), h = clamp(o.h | 0, 32, 512), W = new World(w, h), n = w * h, m = new Uint8Array(256);
     for (let i = 1; i < 256; i++) m[i] = o.keys[i] ? (BID[o.keys[i]] ?? BID.adoquin) : 0;
-    W.fg = dec(o.fg, n).map(v => m[v]); W.bg = dec(o.bg, n).map(v => m[v]); W.lv = dec(o.lv, n); W.bio = dec(o.bio, w); W.spawn = o.spawn; if (o.cofres && typeof o.cofres === 'object') W.cofres = o.cofres; return W;
+    W.fg = dec(o.fg, n).map(v => m[v]); W.bg = dec(o.bg, n).map(v => m[v]); W.lv = dec(o.lv, n); W.bio = dec(o.bio, w); W.spawn = o.spawn; if (o.cofres && typeof o.cofres === 'object') W.cofres = o.cofres; if (o.brotes && typeof o.brotes === 'object') W.brotes = o.brotes; return W;
+  }
+  /* forma de la copa: casillas de hojas respecto a la punta del tronco */
+  static copa(x, pine) {
+    const l = []; if (pine) { for (let i = 0; i < 6; i++) { const r = [0, 1, 1, 2, 2, 3][i]; for (let dx = -r; dx <= r; dx++) l.push([dx, i - 2]); } }
+    else for (let dy = -4; dy <= 1; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx * .95 + (dy + 1.3) * (dy + 1.3) * 1.25 < 7.2 + hash(dx, dy, x) * 2.2) l.push([dx, dy]);
+    return l;
   }
   static make(seed) {
     const W = new World(480, 128), { w, h } = W, B = BID, S = (x, s, f) => { x *= f; const i = Math.floor(x), t = x - i, u = t * t * (3 - 2 * t); return lerp(hash(i, s, seed), hash(i + 1, s, seed), u); };
@@ -56,8 +62,7 @@ class World {
       const treeP = bi === 3 ? .3 : bi === 2 ? .16 : .1;
       if ((s === B.hierba || s === B.nieve) && x - last > 4 && Math.abs(x - w / 2) > 4 && q < treeP) {
         last = x; const pine = s === B.nieve || bi === 3 && q < .08, t = 5 + hash(x, 81, seed) * (pine ? 5 : 4) | 0; for (let i = 1; i <= t; i++) { W.fg[(y - i) * w + x] = B.arbol; } const ty = y - t;
-        if (pine) { for (let i = 0; i < 6; i++) { const r = [0, 1, 1, 2, 2, 3][i]; for (let dx = -r; dx <= r; dx++) put(x + dx, ty - 2 + i, B.hojas_pino); } }
-        else for (let dy = -4; dy <= 1; dy++) for (let dx = -3; dx <= 3; dx++) { if (dx * dx * .95 + (dy + 1.3) * (dy + 1.3) * 1.25 < 7.2 + hash(dx, dy, x) * 2.2) put(x + dx, ty + dy, B.hojas); }
+        for (const [dx, dy] of World.copa(x, pine)) put(x + dx, ty + dy, pine ? B.hojas_pino : B.hojas);
       } else if (bi === 1 && s === B.arena) { if (q < .07 && x - last > 3) { last = x; for (let i = 1; i <= 2 + hash(x, 82, seed) * 3; i++) W.fg[(y - i) * w + x] = B.cactus; } else if (q > .93) put(x, y - 1, B.arbusto); }
       else if (s === B.hierba) { if (q > .5) put(x, y - 1, q > .96 ? B.flor_roja : q > .92 ? B.flor_azul : q > .9 ? B.seta : B.pasto); } else if (s === B.nieve && q > .7) put(x, y - 1, B.pasto_nieve);
     }

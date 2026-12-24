@@ -20,11 +20,44 @@ const G = {
   sys(t) { this.say(t, null, '#ffc845'); if (Net.role === 'host') Net.all({ t: 'c', m: t }); },
 
   /* ----- acciones con autoridad (sólo anfitrión o partida individual) ----- */
-  setBlock(x, y, id, layer = 0, lv = 0) { const old = layer ? 0 : this.world.get(x, y); if (old === BID.cofre && id !== old) this.vaciar(x, y); this.world.set(x, y, id, layer, lv); if (Net.role === 'host') Net.all({ t: 'b', x, y, k: id ? BLOCKS[id].key : '', l: layer, v: lv }); if (id !== old) { if (old === BID.cama && this.world.get(x + 1, y) === BID.cama_pie) this.setBlock(x + 1, y, 0); if (old === BID.cama_pie && this.world.get(x - 1, y) === BID.cama) this.setBlock(x - 1, y, 0); if (id && !layer && this.host) this.armar(x, y, id); } },
+  setBlock(x, y, id, layer = 0, lv = 0) { const old = layer ? 0 : this.world.get(x, y); if (old === BID.cofre && id !== old) this.vaciar(x, y); this.world.set(x, y, id, layer, lv); if (Net.role === 'host') Net.all({ t: 'b', x, y, k: id ? BLOCKS[id].key : '', l: layer, v: lv }); if (id !== old) { if (old === BID.cama && this.world.get(x + 1, y) === BID.cama_pie) this.setBlock(x + 1, y, 0); if (old === BID.cama_pie && this.world.get(x - 1, y) === BID.cama) this.setBlock(x - 1, y, 0); if (id && !layer && this.host) { this.armar(x, y, id); if (BLOCKS[id].brote) this.world.brotes[x + ',' + y] = [rnd(50, 80)]; } } },
   /* la estructura del dibujo: tres calaveras, bloque de comandos entre arena de almas y otra arena debajo */
   armar(x, y, id) {
     if (!ACTIVE.boss || this.boss || ![BID.arena_almas, BID.calavera_umbria, BID.bloque_comandos].includes(id)) return; const A = BID.arena_almas, C = BID.calavera_umbria, T = [[0, 0, BID.bloque_comandos], [-1, 0, A], [1, 0, A], [0, 1, A], [-1, -1, C], [0, -1, C], [1, -1, C]];
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (T.every(([a, c, k]) => this.world.get(x + i + a, y + j + c) === k)) { for (const [a, c] of T) this.setBlock(x + i + a, y + j + c, 0); return this.summon((x + i) * TS + 8, (y + j) * TS + 8); }
+  },
+  /* árboles plantados: brote, arbolito y, si hay sitio, el tronco sube y se abre la copa.
+     brotes['x,y'] = [segundos que faltan, altura, paso]; se guarda con el mundo */
+  suelo(x, y) { return ['hierba', 'tierra', 'nieve'].includes(BLOCKS[this.world.get(x, y)]?.key); },
+  hueco(x, y) { const b = BLOCKS[this.world.get(x, y)]; return this.world.in(x, y) && (!b || b.plant || b.leaf); },
+  sitio(x, y) { let n = 0; while (n < 9 && (!n || this.hueco(x, y - n))) n++; return n; },
+  tickBrotes(dt) {
+    const W = this.world; for (const k in W.brotes) {
+      const q = W.brotes[k]; if ((q[0] -= dt) > 0) continue; const [x, y] = k.split(',').map(Number), b = BLOCKS[W.get(x, y)];
+      if (q[1]) { this.subir(k, q, x, y); continue; } if (!b || !b.brote) { delete W.brotes[k]; continue; }
+      if (b.brote === 1) { this.setBlock(x, y, b.pino ? BID.arbolito_pino : BID.arbolito); this.fx('hoja', x * TS + 8, y * TS + 6); continue; }
+      const n = this.sitio(x, y); if (n < 6) { q[0] = 10; continue; } W.brotes[k] = [0, Math.min(n - 1, irnd(5, 8)), 0, b.pino ? 1 : 0];
+    }
+  },
+  subir(k, q, x, y) {
+    const W = this.world, [, h, n, pino] = q, C = World.copa(x, pino), top = y + 1 - h; if (n && !BLOCKS[W.get(x, y)]?.trunk) { delete W.brotes[k]; return; }
+    q[0] = .1; q[2]++; if (n < h) { if (n && !this.hueco(x, y - n)) { q[1] = q[2] = n; return; } this.setBlock(x, y - n, BID.arbol); this.fx('hoja', x * TS + 8, (y - n) * TS); return; }
+    /* la copa se abre de abajo arriba, sin tapar construcciones ni meterse en casas */
+    const f = 3 - (n - h); if (f < -4) { delete W.brotes[k]; return; }
+    for (const [dx, dy] of C) { const a = x + dx, c = top + dy, o = BLOCKS[W.get(a, c)]; if (dy !== f || !W.in(a, c) || o && (!o.plant || o.brote) || W.gbg(a, c) && !W.gbg(x, top)) continue; this.setBlock(a, c, pino ? BID.hojas_pino : BID.hojas); } this.fx('hoja', x * TS + rnd(-16, 32), (top + f) * TS + 8);
+  },
+  /* si no queda ningún árbol cerca de un jugador, al rato brota uno solo */
+  hayArbol(cx, r = 40) { const W = this.world; for (let x = Math.max(0, cx - r); x <= Math.min(W.w - 1, cx + r); x++) for (let t = W.topAt(x), y = t; y < t + 16; y++) { const b = BLOCKS[W.get(x, y)]; if (b && (b.trunk || b.brote)) return true; if (b && b.solid) break; } return false; },
+  silvestre(cx) {
+    const W = this.world; for (let i = 0; i < 24; i++) {
+      const x = cx + (Math.random() < .5 ? -1 : 1) * irnd(7, 34); if (x < 5 || x > W.w - 6) continue; let y = W.topAt(x); if (BLOCKS[W.get(x, y)]?.plant) y++; if (!this.suelo(x, y) || !W.solid(x, y + 1) || W.gbg(x, y - 1)) continue;
+      let ok = true; for (let a = -4; a <= 4 && ok; a++) for (let c = 1; c <= 11; c++) { const b = BLOCKS[W.get(x + a, y - c)]; if (W.gbg(x + a, y - c) && c > 3 || b && !b.plant && !(c < 4 && ['hierba', 'tierra', 'nieve', 'piedra', 'arena'].includes(b.key))) { ok = false; break; } }
+      if (!ok) continue; this.setBlock(x, y - 1, W.get(x, y) === BID.nieve || W.biome(x) === 3 && Math.random() < .3 ? BID.brote_pino : BID.brote); return true;
+    } return false;
+  },
+  tickBosque(dt) {
+    this.bq = (this.bq || 0) + dt; if (this.bq < 2) return; const d = this.bq; this.bq = 0; if (this.boss) return;
+    for (const p of this.players.values()) { if (dentro(p)) continue; const cx = Math.floor(p.x / TS); if (this.hayArbol(cx)) { p.arb = null; continue; } p.arb = (p.arb ?? rnd(40, 120)) - d; if (p.arb <= 0) p.arb = this.silvestre(cx) ? null : 15; }
   },
   /* cofres: el contenido vive en el mundo del anfitrión; los demás piden cada cambio */
   caja(x, y) { const k = x + ',' + y; return this.world.cofres[k] || (this.world.cofres[k] = Array(27).fill(null)); },
@@ -52,7 +85,7 @@ const G = {
   envRequest(o) { if (this.host) { if (o.h !== undefined) this.setTime(o.h); if (o.w !== undefined) this.setWeather(o.w); } else Net.up({ t: 'er', h: o.h, w: o.w }); },
   nearest(x, y, r) { let b = null, bd = r; for (const p of this.players.values()) { if (p.hp <= 0) continue; const d = Math.hypot(p.x - x, p.y - 14 - y); if (d < bd) { bd = d; b = p; } } return b; },
   giveTo(pid, k, n) { if (pid === this.me.id) this.gotItem(k, n); else Net.to(pid, { t: 'g', k, n }); },
-  gotItem(k, n) { const l = this.give(k, n); Snd.play('pick', .7); if (l) this.dropItem(k, l); },
+  gotItem(k, n) { const l = this.give(k, n); Snd.play('pick', .7); if (BLOCKS[BID[k]]?.brote && !this.avBrote) { this.avBrote = true; this.tip('Planta el brote sobre tierra y crecerá'); } if (l) this.dropItem(k, l); },
   hitMob(id, dmg, kx, by) {
     const m = this.mobs.get(id); if (!m) return; const d = MOBDEF[m.k]; m.hp -= dmg; m.hurt = .25; m.vx = kx * 130; m.vy = -110; m.scare = 3; this.fx('golpe', m.x, m.y - m.h / 2, Math.round(dmg)); if (m.hp > 0) return;
     this.mobs.delete(id); this.fx('puf', m.x, m.y - m.h / 2); d.drop.forEach(([k, a, b]) => { const n = irnd(a, b); if (n) this.addDrop(k, n, m.x, m.y - 10); }); this.rule(3, m.k, m.x, m.y - 8, by);
@@ -64,8 +97,8 @@ const G = {
   },
   breakAt(x, y, layer, pid, drop) {
     const W = this.world, id = layer ? W.gbg(x, y) : W.get(x, y), b = BLOCKS[id]; if (!b || b.hard > 90 || b.liquid) return; this.setBlock(x, y, 0, layer); const px = x * TS + 8, py = y * TS + 8; if (drop && b.drop && ITEMS[b.drop]) this.addDrop(b.drop, 1, px, py);
-    if (!layer && b.trunk) { if (BLOCKS[W.get(x, y - 1)]?.trunk) this.breakAt(x, y - 1, 0, pid, drop); else for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const q = BLOCKS[W.get(x + i, y + j)]; if (!q || !q.leaf) continue; let keep = false; for (let k = -4; k <= 4 && !keep; k++) for (let l = 0; l < 6; l++) if (BLOCKS[W.get(x + i + k, y + j + l)]?.trunk) { keep = true; break; } if (!keep) { this.setBlock(x + i, y + j, 0); this.fx('hoja', (x + i) * TS + 8, (y + j) * TS + 8, W.get(x, y)); if (Math.random() < .07) this.addDrop('manzana', 1, (x + i) * TS + 8, (y + j) * TS + 8); if (Math.random() < .06) this.addDrop('palo', 1, (x + i) * TS + 8, (y + j) * TS + 8); } } }
-    if (b.leaf && drop && Math.random() < .12) this.addDrop('manzana', 1, px, py); if (!layer) { if (b.door || b.key === 'puerta_abierta') for (const d of [-1, 1]) { const o = BLOCKS[W.get(x, y + d)]; if (o && (o.door || o.key === 'puerta_abierta')) { this.setBlock(x, y + d, 0); break; } } this.rule(0, b.key, px, py, pid); }
+    if (!layer && b.trunk) { if (BLOCKS[W.get(x, y - 1)]?.trunk) this.breakAt(x, y - 1, 0, pid, drop); else { let cae = 0, pino = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const q = BLOCKS[W.get(x + i, y + j)]; if (!q || !q.leaf) continue; let keep = false; for (let k = -4; k <= 4 && !keep; k++) for (let l = 0; l < 6; l++) if (BLOCKS[W.get(x + i + k, y + j + l)]?.trunk) { keep = true; break; } if (!keep) { cae++; if (q.key === 'hojas_pino') pino++; this.setBlock(x + i, y + j, 0); this.fx('hoja', (x + i) * TS + 8, (y + j) * TS + 8, W.get(x, y)); if (Math.random() < .07) this.addDrop('manzana', 1, (x + i) * TS + 8, (y + j) * TS + 8); if (Math.random() < .06) this.addDrop('palo', 1, (x + i) * TS + 8, (y + j) * TS + 8); } } if (cae > 7) this.addDrop(pino * 2 > cae ? 'brote_pino' : 'brote', Math.random() < .4 ? 2 : 1, px, py); } }
+    if (b.leaf && drop) { const r = Math.random(); if (r < .12) this.addDrop('manzana', 1, px, py); else if (r < .2) this.addDrop(b.key === 'hojas_pino' ? 'brote_pino' : 'brote', 1, px, py); } if (!layer) { if (b.door || b.key === 'puerta_abierta') for (const d of [-1, 1]) { const o = BLOCKS[W.get(x, y + d)]; if (o && (o.door || o.key === 'puerta_abierta')) { this.setBlock(x, y + d, 0); break; } } this.rule(0, b.key, px, py, pid); }
   },
   placeAt(x, y, layer, k, pid) { const id = BID[k], b = BLOCKS[id]; if (!b) return; if (k === 'cama') { const a = this.huecoCama(x, y); if (a === null) { this.giveTo(pid, k, 1); return; } this.setBlock(a, y, id); this.setBlock(a + 1, y, BID.cama_pie); } else if (b.door) { const up = !this.world.get(x, y - 1), dn = !this.world.get(x, y + 1); this.setBlock(x, y, id); if (up) this.setBlock(x, y - 1, id); else if (dn) this.setBlock(x, y + 1, id); } else this.setBlock(x, y, id, layer); if (!layer) this.rule(1, k, x * TS + 8, y * TS + 8, pid); },
   toggle(x, y) { const id = this.world.get(x, y), n = id === BID.puerta ? BID.puerta_abierta : BID.puerta; for (const d of [0, -1, 1]) if (this.world.get(x, y + d) === id) this.setBlock(x, y + d, n); this.fx('sfx', x * TS, y * TS, 'wood'); },
@@ -189,11 +222,11 @@ const G = {
       if (b && !far) { if (b.key === 'puerta' || b.key === 'puerta_abierta') { if (this.host) this.toggle(tx, ty); else Net.up({ t: 'tg', x: tx, y: ty }); this.ptm = 'wait'; this.ptw = .35; return; } if (['mesa', 'horno', 'cofre', 'cama', 'cama_pie'].includes(b.key)) { this.ptm = 'open'; this.ptw = .28; this.mineAt = { x: tx, y: ty, k: b.key }; return; } if (b.key === 'dinamita') { this.ptm = 'tnt'; this.ptw = .3; this.mineAt = { x: tx, y: ty }; return; } }
     } else if (this.ptm === 'atk') { this.attack(wx, wy); return; } else if (this.ptm === 'no') return;
     if (this.ptw > 0) { this.ptw -= dt; return; } if (far) { if (press && W.get(tx, ty) && !(it && ['espada', 'invoca'].includes(it.kind))) this.tip('Está lejos: acércate más'); if (press && it && (it.kind === 'espada')) this.attack(wx, wy); return; }
-    const L = this.layer, id = L ? W.gbg(tx, ty) : W.get(tx, ty), b = BLOCKS[id], cover = L && W.solid(tx, ty), can = it && it.kind === 'bloque', nb = can && BLOCKS[it.block]; const empty = !b || b.liquid || b.plant && can && !nb.plant;
+    const L = this.layer, id = L ? W.gbg(tx, ty) : W.get(tx, ty), b = BLOCKS[id], cover = L && W.solid(tx, ty), can = it && it.kind === 'bloque', nb = can && BLOCKS[it.block]; const empty = !b || b.liquid || b.plant && can && (!nb.plant || nb.brote && !b.brote);
     if (press) this.ptm = can && empty && !cover ? 'put' : 'mine';
     if (this.ptm === 'put') {
       if (!empty || !can || p.cd > 0 && !drag || !this.inv[this.sel]) return; if (L && (!nb.solid || nb.door)) { this.tip('Eso no va en el fondo'); this.ptm = 'no'; return; }
-      const sup = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => { const q = BLOCKS[W.get(tx + a, ty + c)]; return q && !q.liquid && !q.plant || W.gbg(tx + a, ty + c); }) || (L ? W.get(tx, ty) : W.gbg(tx, ty)); if (!sup) return; if (nb.plant && !W.solid(tx, ty + 1)) return; if (nb.key === 'cama' && this.huecoCama(tx, ty) === null) { this.tip('La cama necesita dos huecos con suelo'); this.ptm = 'no'; return; }
+      const sup = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => { const q = BLOCKS[W.get(tx + a, ty + c)]; return q && !q.liquid && !q.plant || W.gbg(tx + a, ty + c); }) || (L ? W.get(tx, ty) : W.gbg(tx, ty)); if (!sup) return; if (nb.brote && !this.suelo(tx, ty + 1)) { this.tip('Los brotes se plantan sobre tierra o hierba'); this.ptm = 'no'; return; } if (nb.brote && this.sitio(tx, ty) < 6) this.tip('Necesita más espacio arriba para crecer'); if (nb.plant && !W.solid(tx, ty + 1)) return; if (nb.key === 'cama' && this.huecoCama(tx, ty) === null) { this.tip('La cama necesita dos huecos con suelo'); this.ptm = 'no'; return; }
       if (nb.solid && !L) { const X = tx * TS, Y = ty * TS; for (const q of this.players.values()) if (q.x + 5 > X && q.x - 5 < X + TS && q.y > Y + .1 && q.y - 27 < Y + TS) { if (q === p && p.y - Y <= 16.1 && !W.solid(tx, ty - 1) && !W.solid(tx, ty - 2)) { p.off += p.y - Y; p.y = Y; p.vy = Math.min(0, p.vy); p.fall = 0; continue; } return; } }
       if (this.host) this.placeAt(tx, ty, L, it.key, p.id); else { if (nb.key !== 'cama') W.set(tx, ty, it.block, L); Net.up({ t: 'p', x: tx, y: ty, l: L, k: it.key }); } this.use1(); if (it.key === 'bloque_comandos' && ACTIVE.boss) this.tip('Arena de almas a los lados y debajo; tres calaveras arriba'); p.sw = 2; p.face = wx >= p.x ? 1 : -1; Snd.play('place'); return;
     }
@@ -204,7 +237,7 @@ const G = {
   bestTool(b) { const kind = b.tool === 'hacha' ? 'hacha' : 'pico'; let t = null; for (const s of this.inv) { const i = s && ITEMS[s.k]; if (i && i.kind === kind && (!t || i.speed > t.speed)) t = i; } return t; },
   /* bloque que picará el botón de acción: delante, y con bajar o saltar, debajo o encima */
   aimTile(I) {
-    const p = this.me, W = this.world, cx = Math.floor(p.x / TS), fx = Math.floor((p.x + p.face * 12) / TS), y = Math.floor((p.y - 1) / TS), L = this.layer, ok = (a, c) => { const b = BLOCKS[L ? (W.solid(a, c) ? 0 : W.gbg(a, c)) : W.get(a, c)]; return b && !b.liquid && b.hard < 90 && !['mesa', 'horno', 'antorcha', 'cofre', 'cama', 'cama_pie'].includes(b.key); };
+    const p = this.me, W = this.world, cx = Math.floor(p.x / TS), fx = Math.floor((p.x + p.face * 12) / TS), y = Math.floor((p.y - 1) / TS), L = this.layer, ok = (a, c) => { const b = BLOCKS[L ? (W.solid(a, c) ? 0 : W.gbg(a, c)) : W.get(a, c)]; return b && !b.liquid && !b.brote && b.hard < 90 && !['mesa', 'horno', 'antorcha', 'cofre', 'cama', 'cama_pie'].includes(b.key); };
     const trunk = L ? [] : [cx, fx, cx + p.face, cx + p.face * 2, cx - p.face].flatMap(a => [[a, y], [a, y - 1]]).filter(([a, c]) => BLOCKS[W.get(a, c)]?.trunk);
     const l = I.up || I.jump ? [2, 3, 4, 5].map(n => [cx, y - n]) : I.down ? [[cx, y + 1], [fx, y + 1]] : I.x ? [[fx, y - 1], [fx, y]].concat(trunk) : [[fx, y - 1], [fx, y]].concat(trunk, [[fx, y + 1], [cx, y + 1]]); for (const [a, c] of l) if (ok(a, c)) return [a, c]; return null;
   },
@@ -231,7 +264,7 @@ const G = {
     const fuera = [...this.players.values()].filter(p => !dentro(p)); if (this.weather === 2 && fuera.length && Math.random() < dt * .09) { const l = fuera, p = l[irnd(0, l.length - 1)]; this.bolt(p.x + (Math.random() < .5 ? -1 : 1) * rnd(70, 330), 1e6); }
     for (const m of [...this.mobs.values()]) this.tickMob(m, dt);
     for (const d of [...this.drops.values()]) { d.t += dt; if (d.t > 240) { this.drops.delete(d.id); continue; } const p = d.t > d.hold && this.nearest(d.x, d.y, 44); if (p) { const dx = p.x - d.x, dy = p.y - 12 - d.y, q = Math.hypot(dx, dy) || 1; d.vx = dx / q * 170; d.vy = dy / q * 170; d.x += d.vx * dt; d.y += d.vy * dt; if (q < 12) { this.drops.delete(d.id); this.giveTo(p.id, d.k, d.n); } } else { d.vy += 600 * dt; d.vx *= Math.exp(-dt * 3); if (W.at(d.x, d.y)?.key === 'lava') { this.drops.delete(d.id); continue; } this.move(d, dt); if (d.inl) d.vy = -20; } }
-    for (const q of [...this.projs.values()]) this.tickProj(q, dt); if (this.boss) bossThink(this.boss, dt); this.spt = (this.spt || 0) - dt; if (this.spt <= 0) { this.spt = 1.4 * 100 / ACTIVE.world.criaturas; this.trySpawn(); }
+    for (const q of [...this.projs.values()]) this.tickProj(q, dt); if (this.boss) bossThink(this.boss, dt); this.tickBrotes(dt); this.tickBosque(dt); this.spt = (this.spt || 0) - dt; if (this.spt <= 0) { this.spt = 1.4 * 100 / ACTIVE.world.criaturas; this.trySpawn(); }
     this.sl = [...this.players.values()].every(p => p.an === 'dormir') ? this.sl + dt : 0; if (this.sl > 2) { this.sl = 0; this.amanecer(); }
     this.sv = (this.sv || 0) + dt; if (this.sv > 45) { this.sv = 0; this.saveGame(); }
   },

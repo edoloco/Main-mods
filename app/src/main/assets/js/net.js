@@ -19,7 +19,7 @@ const Net = {
   },
   fromClient(c, m) {
     const q = this.conns.get(c); if (!q || !G.world) return; const n = (v, a = -1e5, b = 1e5) => { v = Number(v); return Number.isFinite(v) ? clamp(v, a, b) : 0; }, s = (v, l) => String(v ?? '').slice(0, l);
-    if (m.t === 'hi') { let pid = s(m.pid, 16) || 'j' + c; if (G.players.has(pid)) pid += irnd(100, 999); q.pid = pid; const [sx, sy] = G.world.spawn, p = G.newPlayer(pid, s(m.name, 14) || 'Jugador', n(m.shirt, 0, 7) | 0, sx * TS + 8, sy * TS); G.players.set(pid, p); this.raw(c, JSON.stringify({ t: 'w', pid, world: Object.assign(G.world.save(), { cofres: undefined }), mods: ACTIVE.mods.map(x => x.builtin ? { id: x.id } : x), h: G.time, we: G.weather, mode: G.mode, name: G.wname })); G.sys(p.name + ' se ha unido.'); return; }
+    if (m.t === 'hi') { let pid = s(m.pid, 16) || 'j' + c; if (G.players.has(pid)) pid += irnd(100, 999); q.pid = pid; const [sx, sy] = G.world.spawn, p = G.newPlayer(pid, s(m.name, 14) || 'Jugador', n(m.shirt, 0, 7) | 0, sx * TS + 8, sy * TS); G.players.set(pid, p); this.raw(c, JSON.stringify({ t: 'w', pid, world: Object.assign(G.world.save(), { cofres: undefined, brotes: undefined }), mods: ACTIVE.mods.map(x => x.builtin ? { id: x.id } : x), h: G.time, we: G.weather, mode: G.mode, name: G.wname })); G.sys(p.name + ' se ha unido.'); return; }
     const p = G.players.get(q.pid); if (!p) return; const near = (x, y, d = 260) => Math.hypot(x - p.x, y - p.y) < d;
     switch (m.t) {
       case 'P': p.x = n(m.x); p.y = n(m.y); p.vx = n(m.vx); p.face = m.f < 0 ? -1 : 1; p.an = ANIM[m.an] ? m.an : 'quieto'; p.af = n(m.af, 0, 7) | 0; p.sw = n(m.sw, -1, 6); p.hk = ITEMS[m.hk] ? m.hk : null; p.hp = n(m.hp, 0, 20); if (m.hu && p.hurt <= 0) p.hurt = .6; break;

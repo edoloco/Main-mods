@@ -17,6 +17,9 @@ const DEF_BLOCKS = [
   ['arbol', 'Árbol', { hard: 1.5, solid: 0, tex: 'tronco', tool: 'hacha', drop: 'tronco', noitem: 1, trunk: 1, snd: 'wood' }], ['arbusto', 'Arbusto seco', { hard: .05, solid: 0, plant: 1, drop: 'palo', snd: 'wood' }], ['pasto_nieve', 'Pasto nevado', { hard: .05, solid: 0, plant: 1, anim: 1, drop: null, noitem: 1, snd: 'soft' }],
   ['cofre', 'Cofre', { hard: 1.4, tool: 'hacha', solid: 0, snd: 'wood' }], ['cama', 'Cama', { hard: .6, tool: 'hacha', solid: 0, icon: 'cama', snd: 'wood' }], ['cama_pie', 'Cama', { hard: .6, tool: 'hacha', solid: 0, drop: 'cama', noitem: 1, snd: 'wood' }],
   ['arena_almas', 'Arena de almas', { hard: .7, snd: 'soft' }], ['calavera_umbria', 'Calavera umbría', { hard: .6 }], ['bloque_comandos', 'Bloque de comandos', { hard: 1.2, light: [.5, .35, .15] }],
+  /* brote: 1 recién plantado, 2 arbolito; con el tiempo se vuelve árbol (G.tickBrotes) */
+  ['brote', 'Brote de árbol', { hard: .05, solid: 0, plant: 1, anim: 1, brote: 1, snd: 'soft' }], ['brote_pino', 'Brote de pino', { hard: .05, solid: 0, plant: 1, anim: 1, brote: 1, pino: 1, snd: 'soft' }],
+  ['arbolito', 'Arbolito', { hard: .3, solid: 0, plant: 1, anim: 1, brote: 2, drop: 'brote', noitem: 1, snd: 'wood' }], ['arbolito_pino', 'Arbolito de pino', { hard: .3, solid: 0, plant: 1, anim: 1, brote: 2, pino: 1, drop: 'brote_pino', noitem: 1, snd: 'wood' }],
 ];
 const DEF_ITEMS = [
   ['palo', 'Palo'], ['carbon', 'Carbón'], ['hierro', 'Hierro crudo'], ['oro', 'Oro crudo'], ['lingote_hierro', 'Lingote de hierro'], ['lingote_oro', 'Lingote de oro'], ['cristal', 'Cristal'], ['amatista', 'Amatista'],

@@ -1,8 +1,9 @@
 {
-  "codigo": 7,
-  "nombre": "1.6",
-  "sha256": "0380cd0836c94bb179b2947ccebfc43aa38dbfa253c60e17262303fd9e0d30d1",
+  "codigo": 8,
+  "nombre": "1.7",
+  "sha256": "8166b1bda4ebf9bf531bbf1765b3e6c82f116afcaee1b0bdacfb1be00754d410",
   "novedades": [
-    "Elige en Opciones una canción de tu teléfono para la pelea contra el jefe"
+    "Planta brotes y mira crecer tus árboles",
+    "Si no quedan árboles cerca, brota uno solo"
   ]
 }

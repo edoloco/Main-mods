@@ -32,6 +32,10 @@ if (DIBUJO) {
       cofre: cu('........\n.tttttt.\ntccccccT\ntccccccT\nTTTyyTTT\ntccyyccT\ntccccccT\nTTTTTTTT'), cama: cu('........\n........\nt.......\ntwww....\ntwwwrrrr\ntgggRRRR\ntttttttt\nt.......', { ...C, R: '#ca0000' }), cama_pie: cu('........\n........\n........\n.......t\nrrrrrrrt\nRRRRRRRt\ntttttttt\n.......t', { ...C, R: '#ca0000' }),
       flor_roja: cu('..rr....\n.ryyr...\n.ryyr...\n..rr....\n..V.....\n.VV.V...\n..VV....\n..V.....'), flor_azul: cu('....bb..\n...bwwb.\n...bwwb.\n....bb..\n....V...\n..V.V...\n...VV...\n....V...'), seta: cu(V8.repeat(3) + '..rrrr..\n.rwrrwr.\n.rrrrrr.\n...ww...\n...ww...'), arbusto: cu(V8.repeat(2) + 't..t..t.\n.t.t.t..\n..ttt..t\nt..t.tt.\n.ttttt..\n...t....'),
       antorcha: ['...y....\n..yyo...\n..yoo...', '....y...\n...yy...\n..yoo...', '........\n...yo...\n..yyo...', '..y.....\n..yy....\n...oo...'].map(s => cu(s + '\n...oo...\n...tt...\n...tt...\n...tt...\n...tt...')),
+      brote: [0, 1, 1, 0].map(s => cu(V8.repeat(2) + (s ? '.....vv.\n.vv.vvV.\n.vVvV...' : '....vv..\nvv.vvV..\nvVvV....') + '\n...t....\n...t....\n...t....')),
+      brote_pino: [0, 1, 1, 0].map(s => cu(V8.repeat(2) + (s ? '....V...\n...VV...' : '...V....\n...VV...') + '\n..VVVV..\n..aVVa..\n.VVVVVV.\n...tt...', { V: '#006b4a', a: '#00a36a', t: P.pelo })),
+      arbolito: [0, 1, 1, 0].map(s => cu((s ? '...VVV..\n..VvVVV.\n..VVVvV.\n..VVVVV.' : '..VVV...\n.VvVVV..\n.VVVvV..\n.VVVVV..') + '\n...tV...\n...tT...\n...tT...\n...tT...')),
+      arbolito_pino: [0, 1, 1, 0].map(s => cu((s ? '....V...\n...VVV..' : '...V....\n..VVV...') + '\n..aVVV..\n.VVVVVV.\n..VVVa..\n.aVVVVV.\nVVVVVVVV\n...tt...', { V: '#006b4a', a: '#00a36a', t: P.pelo })),
       pasto: [0, 1, 1, 0].map(s => cu(V8.repeat(4) + (s ? '..v..v.v\n.v..v.v.\n.V.vV.V.\n.VVVVVV.' : '.v..v.v.\n.v..v.v.\n.V.vV.V.\n.VVVVVV.'))),
     });
     TEX.pasto_nieve = TEX.pasto.map(t => t.map(c => c === hexInt(P.verde) ? 0xffffff : hexInt(P.gris)));
