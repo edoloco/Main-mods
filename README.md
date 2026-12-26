@@ -9,6 +9,9 @@ Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores
 - Mundo de 480×128 bloques con praderas, bosques, desierto, nieve, cuevas, lagos, lava y cabañas.
 - Supervivencia y creativo, unas 60 recetas y objetos, día y noche, lluvia, nieve y tormenta. La hora y el clima sólo se pueden elegir en creativo.
 - Cofres de 27 huecos y camas para dormir hasta la mañana y volver a aparecer. En grupo, amanece cuando todos están en la cama.
+- Herramientas, armas y arcos con desgaste. Dos piezas iguales se juntan en el inventario para repararlas.
+- Armaduras de cuero, oro, hierro, cristal y umbría: casco, peto, pantalón y botas.
+- En multijugador, la partida del anfitrión guarda la posición y las cosas de cada invitado. Si alguien cambia de app o pierde la conexión, vuelve a entrar solo.
 - Brotes que salen al talar, se plantan sobre tierra y crecen hasta ser árbol; si no queda ninguno cerca, brota uno solo.
 - Aviso dentro de la app cuando hay una versión nueva, con descarga e instalación.
 - El mod inicial **Combate: Tormenta Umbría**:

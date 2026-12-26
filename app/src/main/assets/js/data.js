@@ -24,11 +24,17 @@ const DEF_BLOCKS = [
 const DEF_ITEMS = [
   ['palo', 'Palo'], ['carbon', 'Carbón'], ['hierro', 'Hierro crudo'], ['oro', 'Oro crudo'], ['lingote_hierro', 'Lingote de hierro'], ['lingote_oro', 'Lingote de oro'], ['cristal', 'Cristal'], ['amatista', 'Amatista'],
   ['manzana', 'Manzana', { kind: 'comida', power: 4 }], ['manzana_dorada', 'Manzana dorada', { kind: 'comida', power: 20 }], ['carne', 'Carne cruda', { kind: 'comida', power: 3 }], ['carne_asada', 'Carne asada', { kind: 'comida', power: 8 }],
-  ['lana', 'Lana'], ['pluma', 'Pluma'], ['hueso', 'Hueso'], ['gel', 'Gel de babosa'], ['flecha', 'Flecha'], ['arco', 'Arco', { kind: 'arco', power: 6, max: 1 }],
+  ['lana', 'Lana'], ['pluma', 'Pluma'], ['hueso', 'Hueso'], ['gel', 'Gel de babosa'], ['flecha', 'Flecha'], ['cuero', 'Cuero'], ['arco', 'Arco', { kind: 'arco', power: 6, max: 1, dur: 384 }],
   ['amuleto_umbrio', 'Amuleto umbrío', { kind: 'invoca', power: 0, desc: 'Úsalo para sacar las piezas del jefe y la bomba.' }], ['bomba_formidable', 'Bomba formidable', { kind: 'bomba', power: 0, max: 9, desc: 'Tírasela al jefe cuando tenga tres cabezas.' }], ['nucleo_umbrio', 'Núcleo umbrío'],
 ];
+/* dur: usos que aguanta; los mismos valores que en los juegos de este tipo */
+const DUR = { madera: 59, piedra: 131, hierro: 250, cristal: 1561, umbria: 2031 };
 const TIER = { madera: [1, 'de madera', 2.2, 4], piedra: [2, 'de piedra', 3.4, 5], hierro: [3, 'de hierro', 5, 7], cristal: [4, 'de cristal', 7.5, 10], umbria: [5, 'umbría', 10, 18] };
-for (const m in TIER) { const [lv, n, sp, dm] = TIER[m]; DEF_ITEMS.push(['pico_' + m, 'Pico ' + n.replace('umbría', 'umbrío'), { kind: 'pico', lv, speed: sp, power: Math.ceil(dm / 2), max: 1 }], ['hacha_' + m, 'Hacha ' + n, { kind: 'hacha', lv, speed: sp, power: Math.ceil(dm * .8), max: 1 }], ['espada_' + m, 'Espada ' + n, { kind: 'espada', power: dm, max: 1 }]); }
+for (const m in TIER) { const [lv, n, sp, dm] = TIER[m], dur = DUR[m]; DEF_ITEMS.push(['pico_' + m, 'Pico ' + n.replace('umbría', 'umbrío'), { kind: 'pico', lv, speed: sp, power: Math.ceil(dm / 2), max: 1, dur }], ['hacha_' + m, 'Hacha ' + n, { kind: 'hacha', lv, speed: sp, power: Math.ceil(dm * .8), max: 1, dur }], ['espada_' + m, 'Espada ' + n, { kind: 'espada', power: dm, max: 1, dur }]); }
+/* armaduras: [letra, nombre, protección y aguante de casco, peto, pantalón y botas, dureza] */
+const PARTES = [['casco', 'Casco', 5], ['peto', 'Peto', 8], ['pantalon', 'Pantalón', 7], ['botas', 'Botas', 4]];
+const ARMAD = { cuero: ['c', 'de cuero', [1, 3, 2, 1], [55, 80, 75, 65], 0], oro: ['o', 'de oro', [2, 5, 3, 1], [77, 112, 105, 91], 0], hierro: ['h', 'de hierro', [2, 6, 5, 2], [165, 240, 225, 195], 0], cristal: ['d', 'de cristal', [3, 8, 6, 3], [363, 528, 495, 429], 2], umbria: ['u', 'umbrío', [3, 8, 6, 3], [407, 592, 555, 481], 3] };
+for (const m in ARMAD) { const [mi, n, def, dur, ten] = ARMAD[m]; PARTES.forEach(([k, q], i) => DEF_ITEMS.push([k + '_' + m, q + ' ' + (m === 'umbria' && k === 'botas' ? 'umbrías' : n), { kind: 'armadura', parte: i, mi, def: def[i], ten, dur: dur[i], max: 1 }])); }
 
 /* receta: [resultado, cantidad, ingredientes, estación] */
 const RECIPES = [
@@ -42,11 +48,13 @@ const RECIPES = [
   ['arenisca', 4, { arena: 4 }], ['lampara', 1, { vidrio: 2, antorcha: 1 }, 'mesa'], ['dinamita', 2, { arena: 2, carbon: 2, gel: 1 }, 'mesa'], ['manzana_dorada', 1, { manzana: 1, lingote_oro: 2 }, 'mesa'],
   ['pico_umbria', 1, { nucleo_umbrio: 1, amatista: 3 }, 'mesa'], ['espada_umbria', 1, { nucleo_umbrio: 1, cristal: 3 }, 'mesa'], ['hacha_umbria', 1, { nucleo_umbrio: 1, lingote_hierro: 3 }, 'mesa'],
 ];
+for (const [m, k] of [['cuero', 'cuero'], ['oro', 'lingote_oro'], ['hierro', 'lingote_hierro'], ['cristal', 'cristal']]) for (const [p, , n] of PARTES) RECIPES.push([p + '_' + m, 1, { [k]: n }, 'mesa']);
+for (const [p] of PARTES) RECIPES.push([p + '_umbria', 1, { nucleo_umbrio: 1, [p + '_cristal']: 1 }, 'mesa']);
 const BOSS_RECIPES = [['arena_almas', 3, { arena: 3, hueso: 1 }, 'mesa'], ['calavera_umbria', 1, { hueso: 2, carbon: 1 }, 'mesa'], ['bloque_comandos', 1, { lingote_oro: 1, amatista: 2 }, 'mesa'], ['bomba_formidable', 1, { dinamita: 2, amatista: 2 }, 'mesa']], PIEZAS = [['arena_almas', 3], ['bloque_comandos', 1], ['calavera_umbria', 3], ['bomba_formidable', 1]];
 
 /* criaturas de base: w,h = caja de choque */
 const MOBS = {
-  oveja: { name: 'Oveja', hp: 8, w: 18, h: 18, speed: 22, ai: 'pasivo', drop: [['lana', 1, 2], ['carne', 1, 1]] }, cerdo: { name: 'Cerdito', hp: 8, w: 18, h: 16, speed: 24, ai: 'pasivo', drop: [['carne', 1, 3]] }, gallina: { name: 'Gallina', hp: 4, w: 12, h: 14, speed: 20, ai: 'pasivo', drop: [['pluma', 1, 2], ['carne', 1, 1]] },
+  oveja: { name: 'Oveja', hp: 8, w: 18, h: 18, speed: 22, ai: 'pasivo', drop: [['lana', 1, 2], ['carne', 1, 1]] }, cerdo: { name: 'Cerdito', hp: 8, w: 18, h: 16, speed: 24, ai: 'pasivo', drop: [['carne', 1, 3], ['cuero', 1, 2]] }, gallina: { name: 'Gallina', hp: 4, w: 12, h: 14, speed: 20, ai: 'pasivo', drop: [['pluma', 1, 2], ['carne', 1, 1]] },
   zombi: { name: 'Zombi', hp: 16, w: 10, h: 28, speed: 32, dmg: 3, ai: 'agresivo', rig: 'zombi', burn: 1, drop: [['hueso', 0, 1], ['carbon', 0, 1]] }, esqueleto: { name: 'Esqueleto', hp: 13, w: 10, h: 28, speed: 28, dmg: 2, ai: 'arquero', rig: 'hueso', burn: 1, drop: [['hueso', 1, 2], ['flecha', 0, 3]] },
   babosa: { name: 'Babosa', hp: 9, w: 18, h: 14, speed: 50, dmg: 2, ai: 'saltarin', drop: [['gel', 1, 2]] }, murcielago: { name: 'Murciélago', hp: 5, w: 12, h: 10, speed: 46, dmg: 1, ai: 'volador', drop: [] },
 };
@@ -100,7 +108,7 @@ function applyMods(mods) {
   mods.forEach(m => {
     if (m.boss) boss = true; for (const k in m.world) w[k] = clamp(w[k] * m.world[k] / 100, 10, 600); m.rules.forEach(r => rules.push(r));
     m.blocks.forEach(b => { const l = b.light / 10; addBlock(b.id, b.name, { hard: b.hard, solid: b.solid, bounce: b.bounce, spike: b.hurt, light: l ? [l, l * .9, l * .75] : undefined, mod: 1, clear: b.solid && texPix(b.tex).d.some(v => v < 0) }, texPix(b.tex)); });
-    m.items.forEach(b => addItem(b.id, b.name, { kind: b.kind, power: b.power, lv: b.kind === 'pico' ? 5 : 0, speed: b.power, max: b.kind === 'comida' ? 99 : 1, mod: 1 }, texPix(b.tex).outline(R.gris[0])));
+    m.items.forEach(b => addItem(b.id, b.name, { kind: b.kind, power: b.power, lv: b.kind === 'pico' ? 5 : 0, speed: b.power, max: b.kind === 'comida' ? 99 : 1, dur: b.kind === 'comida' ? 0 : 250, mod: 1 }, texPix(b.tex).outline(R.gris[0])));
     m.mobs.forEach(b => { const s = b.size; MOBDEF[b.id] = { key: b.id, name: b.name, hp: b.hp, dmg: b.ai === 'pasivo' ? 0 : b.dmg, w: 12 * s, h: 14 * s, speed: b.speed, ai: b.ai, mod: 1, drop: b.drop ? [[b.drop, 1, 2]] : [], frames: modFrames(b).map(p => p.canvas()) }; });
   });
   ACTIVE = { mods, rules, world: w, boss };

@@ -121,6 +121,13 @@ function buildIcons() {
   const mats = { madera: R.madera, piedra: R.piedra, hierro: R.hueso, cristal: R.cian, umbria: R.morado.slice(1) };
   for (const m in mats) { for (const t of ['pico', 'hacha', 'espada']) ICON[t + '_' + m] = toolIcon(t, mats[m]); }
   ICON.arco = toolIcon('arco', R.madera);
+  I('cuero', p => p.rect(4, 3, 8, 10, R.madera[3]).rect(2, 4, 12, 3, R.madera[3]).rect(3, 11, 3, 3, R.madera[3]).rect(10, 11, 3, 3, R.madera[3]).rect(4, 3, 8, 1, R.madera[5]).rect(2, 4, 2, 1, R.madera[5]).rect(11, 6, 1, 6, R.madera[1]).px(6, 7, R.madera[4]).px(8, 9, R.madera[4]).px(7, 11, R.madera[1]));
+  for (const m in ARMAD) { const r = MATARM[ARMAD[m][0]];
+    I('casco_' + m, p => p.rect(4, 3, 8, 2, r[3]).rect(3, 5, 10, 6, r[3]).rect(3, 11, 3, 2, r[2]).rect(10, 11, 3, 2, r[1]).rect(6, 8, 4, 5, null).rect(5, 3, 5, 1, r[5]).rect(3, 5, 1, 5, r[4]).rect(12, 5, 1, 6, r[1]).rect(5, 7, 6, 1, r[1]));
+    I('peto_' + m, p => p.rect(1, 3, 14, 4, r[3]).rect(4, 5, 8, 9, r[3]).rect(6, 3, 4, 2, null).rect(1, 3, 4, 1, r[5]).rect(11, 3, 4, 1, r[4]).rect(1, 6, 3, 1, r[1]).rect(12, 6, 3, 1, r[1]).rect(4, 6, 1, 7, r[4]).rect(11, 7, 1, 7, r[1]).rect(7, 7, 1, 6, r[2]).rect(5, 10, 6, 1, r[2]));
+    I('pantalon_' + m, p => p.rect(3, 2, 10, 4, r[3]).rect(3, 6, 4, 8, r[3]).rect(9, 6, 4, 8, r[3]).rect(3, 2, 10, 1, r[5]).rect(3, 3, 1, 10, r[4]).rect(6, 7, 1, 7, r[1]).rect(12, 4, 1, 10, r[1]).rect(7, 3, 2, 1, r[1]));
+    I('botas_' + m, p => { for (const x of [2, 9]) p.rect(x, 5, 4, 8, r[3]).rect(x, 10, 6, 3, r[3]).rect(x, 5, 4, 1, r[5]).rect(x, 6, 1, 5, r[4]).rect(x, 12, 6, 1, r[1]).rect(x + 3, 7, 1, 3, r[2]); });
+  }
   /* cubos: icono de bloque con luz arriba y sombra a la derecha */
 }
 function blockIcon(tex) {
@@ -149,6 +156,8 @@ const SKIN = {
   zombi: { piel: ['#1c3b33', '#2f5c43', '#4f8a4f', '#7fb35c', '#a9cf74', '#d0e693'], pelo: ['#16241f', '#22382c', '#2f5039', '#3f6a45'], camisa: ['#1d2438', '#293a52', '#3d5a72', '#557d8d', '#7ba3a5', '#a9c9bd'], pant: ['#241a35', '#37284d', '#4d3b66', '#66517d', '#8068a0', '#9d86b8'], bota: ['#1b1b27', '#2b2c3a', '#3a3b49'], ojo: '#e23b3b' },
   hueso: { piel: R.hueso, pelo: ['#6a6478', '#9c98a4', '#c9c8c8', '#ebeae0'], camisa: R.hueso, pant: R.hueso, bota: ['#6a6478', '#9c98a4', '#c9c8c8'], ojo: '#12121a', thin: 1 },
 };
+/* colores de cada material de armadura, por su letra */
+const MATARM = { c: R.madera, o: R.oro, h: R.hueso, d: R.cian, u: R.morado.slice(1) };
 const SHIRTS = [['#3a0f26', '#a81c34', '#e0333a', '#f8604f', '#ff9478', '#ffc4a8'], R.azul, R.hierba, R.morado.slice(1), R.oro, R.cian, R.rosa, R.hueso];
 const SHIRTN = ['Rojo', 'Azul', 'Verde', 'Morado', 'Dorado', 'Turquesa', 'Rosa', 'Blanco'];
 /* pose: patas (pie delantero/trasero), brazos (ángulos), balanceo del cuerpo */
@@ -169,7 +178,9 @@ function humanoid(sk, pose, held) {
   }
   const hd = art(HEAD, { d: sk.pelo[0], e: sk.pelo[1], f: sk.pelo[2], g: sk.pelo[3], s: pi[3], t: pi[2], k: pose.blink ? pi[1] : sk.ojo, W: pose.blink ? pi[3] : '#ffffff', m: pose.mouth ? pi[0] : pi[2] });
   if (thin) { hd.map((c) => c); }
-  p.blit(hd, cx - 8 + (pose.lean || 0), sh - 13 + (pose.head || 0));
+  const hx = cx - 8 + (pose.lean || 0), hy = sh - 13 + (pose.head || 0); p.blit(hd, hx, hy);
+  if (sk.ar && sk.ar[0]) { const r = sk.ar[0]; p.rect(hx + 2, hy + 5, 12, 1, r[1]).rect(hx + 2, hy + 4, 12, 1, r[5]).rect(hx + 2, hy + 6, 2, 5, r[2]).rect(hx + 7, hy, 2, 4, r[2]); }
+  if (sk.ar && sk.ar[1]) { const r = sk.ar[1]; p.rect(cx - 4, sh, 9, 1, r[5]).rect(cx, sh + 1, 1, 6, r[1]).rect(cx - 3, sh + 4, 7, 1, r[1]); }
   arm(cx - 3, sh + 1, pose.af, false);
   return p.outline(sk === SKIN.hueso ? R.gris[1] : '#1a1220');
 }
@@ -184,10 +195,12 @@ const ANIM = {
 const SWING = [2.9, 2.6, 1.9, 1.1, .5, .2];
 const heroCache = new Map();
 /* Devuelve el lienzo de un humanoide. swing: -1 o cuadro 0..5; aim: ángulo fijo del brazo */
-function heroFrame(skin, shirt, anim, f, swing, heldKey, tint, aim) {
-  const k = skin + shirt + anim + f + '|' + swing + '|' + heldKey + '|' + (tint || '') + '|' + (aim === undefined ? '' : aim);
+function heroFrame(skin, shirt, anim, f, swing, heldKey, tint, aim, ar = '') {
+  const k = skin + shirt + anim + f + '|' + swing + '|' + heldKey + '|' + (tint || '') + '|' + (aim === undefined ? '' : aim) + '|' + ar;
   let c = heroCache.get(k); if (c) return c; if (heroCache.size > 1500) heroCache.clear();
   const sk = Object.assign({}, SKIN[skin]); if (skin === 'heroe') sk.camisa = SHIRTS[shirt] || R.rojo;
+  /* la armadura tiñe la pieza del cuerpo que cubre */
+  if (ar) { const [a, b, c, d] = [...ar].map(q => MATARM[q]); sk.ar = [a, b, c, d]; if (a) sk.pelo = [a[1], a[3], a[4], a[5]]; if (b) sk.camisa = b; if (c) sk.pant = c; if (d) sk.bota = [d[1], d[2], d[4]]; }
   if (skin === 'hueso') SKIN.hueso.thin = 1;
   const pose = Object.assign({}, ANIM[anim][f % ANIM[anim].length]); if (swing >= 0) { pose.af = SWING[swing]; pose.lean = swing > 1 ? 2 : 0; } if (heldKey && swing < 0) pose.af = (ITEMS[heldKey].pose === 'tool' ? .75 : 1.3) + pose.af * .22; if (aim !== undefined) pose.af = aim; if (skin === 'zombi' && swing < 0) { pose.af = 1.45 + (pose.af || 0) * .15; pose.ab = 1.6; } if (tint) pose.mouth = 1;
   const it = heldKey && ITEMS[heldKey]; let p = humanoid(sk, pose, it ? { pix: it.heldPix, tool: it.pose === 'tool', bow: it.kind === 'arco', rest: swing < 0 && it.kind !== 'arco' } : null);

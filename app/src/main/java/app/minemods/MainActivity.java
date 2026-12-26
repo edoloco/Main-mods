@@ -149,6 +149,20 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void connect(String ip) { red.conectar(ip); }
         @JavascriptInterface public void send(String id, String m) { red.enviar(id, m); }
         @JavascriptInterface public void close() { red.cerrar(); }
+        @JavascriptInterface public void kick(String id) { red.echar(id); }
+
+        /** Identificador de esta instalación. No entra en las copias de seguridad, para que dos móviles de la misma cuenta no se confundan. */
+        @JavascriptInterface public synchronized String device() {
+            File f = new File(getNoBackupFilesDir(), "aparato");
+            try (FileInputStream in = new FileInputStream(f)) {
+                byte[] b = new byte[32];
+                int n = in.read(b);
+                if (n >= 12) return new String(b, 0, n, StandardCharsets.UTF_8);
+            } catch (IOException e) { /* primera vez */ }
+            String id = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            try (FileOutputStream o = new FileOutputStream(f)) { o.write(id.getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { /* se repetirá */ }
+            return id;
+        }
 
         @JavascriptInterface public void scan(boolean si) {
             runOnUiThread(() -> {

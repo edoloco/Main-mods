@@ -64,12 +64,13 @@ public final class Red {
                 try {
                     while (true) {
                         byte[] b = cola.take();
-                        if (b == FIN) break;
+                        if (b == FIN) { out.flush(); break; }
                         out.writeInt(b.length);
                         out.write(b);
                         if (cola.isEmpty()) out.flush();
                     }
                 } catch (IOException | InterruptedException e) { cerrar(true); }
+                try { s.close(); } catch (IOException e) { /* ya cerrada */ }
             });
         }
 
@@ -79,9 +80,11 @@ public final class Red {
             if (cerrada) return;
             cerrada = true;
             conexiones.remove(id, this);
-            cola.clear();
-            cola.offer(FIN);
-            try { s.close(); } catch (IOException e) { /* ya cerrada */ }
+            if (avisar) cola.clear();
+            if (!cola.offer(FIN)) { cola.clear(); cola.offer(FIN); }
+            if (avisar) try { s.close(); } catch (IOException e) { /* ya cerrada */ }
+            /* al cerrar por gusto salen antes los últimos mensajes; si el otro no los lee, se corta */
+            else hilo("corta-" + id, () -> { try { Thread.sleep(1500); s.close(); } catch (IOException | InterruptedException e) { /* nada */ } });
             if (avisar) oyente.evento("close", id, "");
         }
     }
@@ -142,6 +145,9 @@ public final class Red {
     }
 
     public void enviar(String id, String m) { Conexion c = conexiones.get(id); if (c != null) c.enviar(m); }
+
+    /** Cierra la conexión de un solo jugador. */
+    public void echar(String id) { Conexion c = conexiones.get(id); if (c != null) c.cerrar(false); }
 
     /** Escucha anuncios de partidas; cada uno llega como evento "found" con "ip|nombre". */
     public synchronized void buscar(boolean si) {
