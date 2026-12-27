@@ -16,6 +16,8 @@ const DEF_BLOCKS = [
   ['hielo', 'Hielo', { hard: .6, ice: 1, snd: 'glass' }], ['puerta', 'Puerta', { hard: .8, tool: 'hacha', door: 1, clear: 1, snd: 'wood' }], ['puerta_abierta', 'Puerta', { hard: .8, solid: 0, drop: 'puerta', noitem: 1, snd: 'wood' }], ['plataforma', 'Plataforma', { hard: .4, solid: 0, plat: 1, snd: 'wood' }],
   ['arbol', 'Árbol', { hard: 1.5, solid: 0, tex: 'tronco', tool: 'hacha', drop: 'tronco', noitem: 1, trunk: 1, snd: 'wood' }], ['arbusto', 'Arbusto seco', { hard: .05, solid: 0, plant: 1, drop: 'palo', snd: 'wood' }], ['pasto_nieve', 'Pasto nevado', { hard: .05, solid: 0, plant: 1, anim: 1, drop: null, noitem: 1, snd: 'soft' }],
   ['cofre', 'Cofre', { hard: 1.4, tool: 'hacha', solid: 0, snd: 'wood' }], ['cama', 'Cama', { hard: .6, tool: 'hacha', solid: 0, icon: 'cama', snd: 'wood' }], ['cama_pie', 'Cama', { hard: .6, tool: 'hacha', solid: 0, drop: 'cama', noitem: 1, snd: 'wood' }],
+  /* cargador de rebotyck-lova: de noche se apaga a su lado */
+  ['cargador', 'Cargador', { hard: 1.2, solid: 0, icon: 'cargador', light: [.12, .34, .5], snd: 'wood' }],
   ['arena_almas', 'Arena de almas', { hard: .7, snd: 'soft' }], ['calavera_umbria', 'Calavera umbría', { hard: .6 }], ['bloque_comandos', 'Bloque de comandos', { hard: 1.2, light: [.5, .35, .15] }],
   /* brote: 1 recién plantado, 2 arbolito; con el tiempo se vuelve árbol (G.tickBrotes) */
   ['brote', 'Brote de árbol', { hard: .05, solid: 0, plant: 1, anim: 1, brote: 1, snd: 'soft' }], ['brote_pino', 'Brote de pino', { hard: .05, solid: 0, plant: 1, anim: 1, brote: 1, pino: 1, snd: 'soft' }],
@@ -40,7 +42,7 @@ for (const m in ARMAD) { const [mi, n, def, dur, ten] = ARMAD[m]; PARTES.forEach
 const RECIPES = [
   ['tablas', 4, { tronco: 1 }], ['palo', 4, { tablas: 2 }], ['mesa', 1, { tablas: 4 }], ['antorcha', 4, { palo: 1, carbon: 1 }], ['antorcha', 2, { palo: 1, gel: 1 }],
   ['pico_madera', 1, { tablas: 3, palo: 2 }, 'mesa'], ['espada_madera', 1, { tablas: 2, palo: 1 }, 'mesa'], ['hacha_madera', 1, { tablas: 3, palo: 2 }, 'mesa'],
-  ['pico_piedra', 1, { adoquin: 3, palo: 2 }, 'mesa'], ['espada_piedra', 1, { adoquin: 2, palo: 1 }, 'mesa'], ['hacha_piedra', 1, { adoquin: 3, palo: 2 }, 'mesa'], ['horno', 1, { adoquin: 8 }, 'mesa'], ['cofre', 1, { tablas: 8 }, 'mesa'], ['cama', 1, { lana: 3, tablas: 3 }, 'mesa'],
+  ['pico_piedra', 1, { adoquin: 3, palo: 2 }, 'mesa'], ['espada_piedra', 1, { adoquin: 2, palo: 1 }, 'mesa'], ['hacha_piedra', 1, { adoquin: 3, palo: 2 }, 'mesa'], ['horno', 1, { adoquin: 8 }, 'mesa'], ['cofre', 1, { tablas: 8 }, 'mesa'], ['cama', 1, { lana: 3, tablas: 3 }, 'mesa'], ['cargador', 1, { lingote_hierro: 4, palo: 3 }, 'mesa'],
   ['lingote_hierro', 1, { hierro: 1, carbon: 1 }, 'horno'], ['lingote_oro', 1, { oro: 1, carbon: 1 }, 'horno'], ['carne_asada', 1, { carne: 1 }, 'horno'], ['vidrio', 2, { arena: 2 }, 'horno'], ['ladrillo', 4, { tierra: 4, carbon: 1 }, 'horno'], ['piedra', 1, { adoquin: 1 }, 'horno'],
   ['pico_hierro', 1, { lingote_hierro: 3, palo: 2 }, 'mesa'], ['espada_hierro', 1, { lingote_hierro: 2, palo: 1 }, 'mesa'], ['hacha_hierro', 1, { lingote_hierro: 3, palo: 2 }, 'mesa'],
   ['pico_cristal', 1, { cristal: 3, palo: 2 }, 'mesa'], ['espada_cristal', 1, { cristal: 2, palo: 1 }, 'mesa'], ['hacha_cristal', 1, { cristal: 3, palo: 2 }, 'mesa'],

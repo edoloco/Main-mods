@@ -34,6 +34,7 @@ function ore(base, ramp, seed) {
   return p;
 }
 const T16 = (f) => { const p = new Pix(16, 16); f(p); return p; };
+const TEX_CARG = p => p.rect(2, 1, 12, 10, R.piedra[2]).rect(2, 1, 12, 1, R.piedra[5]).rect(2, 1, 1, 10, R.piedra[4]).rect(4, 3, 8, 6, '#123a6b').line(8, 3, 6, 6, '#ffec27').line(6, 6, 9, 6, '#ffec27').line(9, 6, 7, 8, '#ffec27').rect(3, 11, 2, 5, R.madera[3]).rect(11, 11, 2, 5, R.madera[2]).rect(7, 11, 2, 5, R.madera[1]).px(12, 2, '#00e436');
 function buildTextures() {
   const st = rock(R.piedra, 36, 11);
   Object.assign(TEX, {
@@ -63,6 +64,7 @@ function buildTextures() {
   TEX.bloque_comandos = T16(p => { p.rect(0, 0, 16, 16, R.oro[2]).rect(0, 0, 16, 1, R.oro[4]).rect(0, 0, 1, 16, R.oro[3]).rect(15, 1, 1, 15, R.oro[1]).rect(1, 15, 15, 1, R.oro[1]).rect(3, 3, 10, 10, R.hueso[5]).rect(3, 12, 10, 1, R.hueso[3]).rect(12, 3, 1, 10, R.hueso[3]).rect(4, 5, 2, 2, R.morado[3]).rect(8, 4, 2, 2, R.gris[1]).rect(9, 8, 2, 2, R.hierba[4]).rect(5, 9, 2, 2, R.morado[4]).rect(7, 7, 1, 1, R.gris[0]); });
   TEX.cofre = T16(p => { p.rect(1, 3, 14, 13, R.madera[2]).rect(2, 4, 12, 4, R.madera[4]).rect(2, 4, 12, 1, R.madera[5]).rect(2, 9, 12, 6, R.madera[3]).rect(2, 14, 12, 1, R.madera[1]).rect(1, 8, 14, 1, R.madera[0]); for (const x of [3, 12]) p.rect(x, 4, 1, 11, R.madera[1]); p.rect(7, 7, 2, 4, R.oro[3]).px(7, 7, R.oro[5]).px(8, 10, R.oro[1]); });
   const manta = (p, x, w) => p.rect(x, 8, w, 4, R.rojo[3]).rect(x, 8, w, 1, R.rojo[4]).rect(x, 11, w, 1, R.rojo[1]);
+  TEX.cargador = T16(TEX_CARG);
   TEX.cama = T16(p => { p.rect(0, 4, 2, 12, R.madera[3]).rect(0, 4, 1, 12, R.madera[4]).rect(2, 12, 14, 2, R.madera[2]).rect(2, 12, 14, 1, R.madera[3]); manta(p, 9, 7); p.rect(2, 8, 7, 4, R.hueso[4]).rect(3, 7, 5, 2, R.hueso[5]).rect(2, 11, 7, 1, R.hueso[2]); });
   TEX.cama_pie = T16(p => { p.rect(0, 12, 14, 2, R.madera[2]).rect(0, 12, 14, 1, R.madera[3]).rect(14, 7, 2, 9, R.madera[3]).rect(15, 7, 1, 9, R.madera[1]); manta(p, 0, 14); });
   TEX.puerta_abierta = T16(p => { p.rect(0, 0, 3, 16, R.madera[2]).rect(0, 0, 1, 16, R.madera[4]).px(2, 8, R.oro[3]); });
@@ -98,7 +100,7 @@ function toolIcon(kind, m) {
 }
 function buildIcons() {
   const I = (k, f) => { ICON[k] = T16(p => { f(p); p.outline(R.gris[0]); }); };
-  I('cama', p => p.rect(1, 4, 2, 9, R.madera[3]).rect(13, 6, 2, 7, R.madera[2]).rect(3, 10, 10, 2, R.madera[2]).rect(3, 7, 10, 3, R.rojo[3]).rect(3, 7, 10, 1, R.rojo[4]).rect(3, 6, 4, 3, R.hueso[5]).rect(3, 9, 4, 1, R.hueso[2]));
+  I('cargador', TEX_CARG); I('cama', p => p.rect(1, 4, 2, 9, R.madera[3]).rect(13, 6, 2, 7, R.madera[2]).rect(3, 10, 10, 2, R.madera[2]).rect(3, 7, 10, 3, R.rojo[3]).rect(3, 7, 10, 1, R.rojo[4]).rect(3, 6, 4, 3, R.hueso[5]).rect(3, 9, 4, 1, R.hueso[2]));
   I('palo', p => p.line(4, 12, 11, 4, R.madera[2], 2).line(4, 12, 11, 4, R.madera[4]));
   const lump = (k, r) => I(k, p => { p.ball(8, 8.5, 5.5, 5, r, { lo: 1 }).px(5, 5, r[r.length - 1]).line(8, 11, 11, 8, r[1]).line(5, 9, 7, 7, r[Math.min(4, r.length - 1)]); });
   lump('carbon', ['#12121a', '#1b1b27', '#2b2c3a', '#44475a', '#7b7f94']); lump('hierro', R.piel); lump('oro', R.oro);

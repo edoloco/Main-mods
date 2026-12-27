@@ -11,7 +11,8 @@ Juego Android de construir y explorar en 2D, en pixel art, para varios jugadores
 - Cofres de 27 huecos y camas para dormir hasta la mañana y volver a aparecer. En grupo, amanece cuando todos están en la cama.
 - Herramientas, armas y arcos con desgaste. Dos piezas iguales se juntan en el inventario para repararlas.
 - Armaduras de cuero, oro, hierro, cristal y umbría: casco, peto, pantalón y botas.
-- Un compañero robot, rebotyck-lova: escribe `/commmand you player` en el chat. Te sigue, pelea, tala y pica, y pide permiso antes de usar algo de un cofre (contesta sí o no).
+- Un compañero robot, rebotyck-lova: escribe `/commmand you player` en el chat. Te sigue por cuevas y casas, pica a tu lado, pelea, tala y conversa. Pide permiso antes de usar algo de un cofre y sólo lo saca con un sí claro.
+- De noche al robot le queda poca batería: con un cargador (4 lingotes de hierro y 3 palos, en la mesa) se apaga a su lado hasta la mañana; sin cargador usa un panel solar o, si no hay sol, un hámster en su rueda.
 - En multijugador, la partida del anfitrión guarda la posición y las cosas de cada invitado. Si alguien cambia de app o pierde la conexión, vuelve a entrar solo.
 - Brotes que salen al talar, se plantan sobre tierra y crecen hasta ser árbol; si no queda ninguno cerca, brota uno solo.
 - Aviso dentro de la app cuando hay una versión nueva, con descarga e instalación.
