@@ -1,11 +1,10 @@
 {
-  "codigo": 9,
-  "nombre": "1.8",
-  "sha256": "e05c3ed73526af4d9a994514f9a5cd8c85fdac8f1b2b8bf49d9acffc3236799a",
+  "codigo": 10,
+  "nombre": "1.9",
+  "sha256": "a823591096fcc895cb9a0781cdef773928968f447e6ba9ea7730559eb06427e0",
   "novedades": [
-    "En multijugador se guardan la posición y las cosas de cada jugador",
-    "Si cambias de app, vuelves a la partida donde estabas",
-    "Las herramientas, las armas y el arco se gastan y se reparan",
-    "Armaduras de cuero, oro, hierro, cristal y umbría"
+    "Compañero robot rebotyck-lova: escribe /commmand you player en el chat",
+    "Te sigue, pelea, tala y pica contigo",
+    "Te pide permiso para usar las cosas del cofre"
   ]
 }
