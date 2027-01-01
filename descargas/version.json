@@ -1,11 +1,9 @@
 {
-  "codigo": 11,
-  "nombre": "1.10",
-  "sha256": "069e4e6b19bc239a9cb213a3747738be84eabd2a0372abc186930066e6767a29",
+  "codigo": 12,
+  "nombre": "1.11",
+  "sha256": "5710a6a1c617db7246e20e4fdb0e9df66b58a96b8990251f774843c697854800",
   "novedades": [
-    "Rebotyck-lova ya no se queda pegado: busca camino, salta, abre puertas y se abre paso",
-    "Pica a tu lado, conversa y vuelve a preguntar si no le queda claro",
-    "Cargador para el robot: 4 lingotes de hierro y 3 palos en la mesa de trabajo",
-    "Sin cargador usa un panel solar o un hámster en su rueda"
+    "Los menús se parecen más a los dibujos: letra a mano, bloques grises y tarjetas",
+    "Tus mundos salen como tarjetas con su propio paisaje"
   ]
 }
