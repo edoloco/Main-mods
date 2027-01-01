@@ -161,6 +161,9 @@ const SKIN = {
 /* colores de cada material de armadura, por su letra */
 const MATARM = { c: R.madera, o: R.oro, h: R.hueso, d: R.cian, u: R.morado.slice(1) };
 const SHIRTS = [['#3a0f26', '#a81c34', '#e0333a', '#f8604f', '#ff9478', '#ffc4a8'], R.azul, R.hierba, R.morado.slice(1), R.oro, R.cian, R.rosa, R.hueso];
+/* aspecto: un número con camisa + 8·pelo + 64·piel + 512·pantalón; 0 es el personaje de siempre */
+const PELOS = ['#6b3f26', '#3a3a3a', '#ffdf5a', '#c8401e', '#c2c3c7', '#29adff', '#00c832', '#ff77a8'], PIELES = ['#ffcca8', '#e0a060', '#ab5236', '#6b3f26', '#5fb03c', '#29adff', '#c2c3c7', '#ffffff'], PANTS = ['#5a6ee1', '#1d2b53', '#1c1c1c', '#008751', '#ab5236', '#ff0000', '#9e9e9e', '#ffffff'];
+const aspecto = n => [n & 7, n >> 3 & 7, n >> 6 & 7, n >> 9 & 7], rampa = (c, n) => Array.from({ length: n }, (_, i) => { const t = (i - (n >> 1)) / n; return mix(c, t < 0 ? '#000000' : '#ffffff', Math.abs(t)); });
 const SHIRTN = ['Rojo', 'Azul', 'Verde', 'Morado', 'Dorado', 'Turquesa', 'Rosa', 'Blanco'];
 /* pose: patas (pie delantero/trasero), brazos (ángulos), balanceo del cuerpo */
 function humanoid(sk, pose, held) {
@@ -200,7 +203,7 @@ const heroCache = new Map();
 function heroFrame(skin, shirt, anim, f, swing, heldKey, tint, aim, ar = '') {
   const k = skin + shirt + anim + f + '|' + swing + '|' + heldKey + '|' + (tint || '') + '|' + (aim === undefined ? '' : aim) + '|' + ar;
   let c = heroCache.get(k); if (c) return c; if (heroCache.size > 1500) heroCache.clear();
-  const sk = Object.assign({}, SKIN[skin]); if (skin === 'heroe') sk.camisa = SHIRTS[shirt] || R.rojo;
+  const sk = Object.assign({}, SKIN[skin]); if (skin === 'heroe') { const [a, b, c, d] = aspecto(shirt); sk.camisa = SHIRTS[a] || R.rojo; if (b) sk.pelo = rampa(PELOS[b], 4); if (c) sk.piel = rampa(PIELES[c], 6); if (d) sk.pant = rampa(PANTS[d], 6); sk.col = [PELOS[b], PIELES[c], PANTS[d]]; }
   /* la armadura tiñe la pieza del cuerpo que cubre */
   if (ar) { const [a, b, c, d] = [...ar].map(q => MATARM[q]); sk.ar = [a, b, c, d]; if (a) sk.pelo = [a[1], a[3], a[4], a[5]]; if (b) sk.camisa = b; if (c) sk.pant = c; if (d) sk.bota = [d[1], d[2], d[4]]; }
   if (skin === 'hueso') SKIN.hueso.thin = 1;

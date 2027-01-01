@@ -150,6 +150,9 @@ function text(g, s, x, y, col = '#ffffff', o = {}) {
 }
 function wrap(s, w) { const out = []; let l = ''; for (let t of String(s).split(' ')) { while (textW(t) > w) { let n = t.length; while (n > 1 && textW(t.slice(0, n)) > w) n--; if (l) { out.push(l); l = ''; } out.push(t.slice(0, n)); t = t.slice(n); } if (textW(l ? l + ' ' + t : t) > w) { out.push(l); l = t; } else l = l ? l + ' ' + t : t; } if (l) out.push(l); return out; }
 
+/* modos de juego: 'extr' es supervivencia con una sola vida; 'espe' mira sin tocar nada */
+const MODOS = { crea: 'CREATIVO', surv: 'SUPERVIVENCIA', extr: 'EXTREMO', espe: 'ESPECTADOR' };
+
 /* Puente nativo (Android) con alternativa para navegador */
 const NB = window.Native || null;
 const store = {

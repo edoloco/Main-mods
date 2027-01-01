@@ -35,7 +35,7 @@ function letrero(g, s, x, y, col = '#ffffff', o = {}) {
   s = String(s).toUpperCase(); let h = o.h || 9, q = 1; const T = o.w || 9999; if (!s) return 0;
   if (MANO.sabe(s)) {
     while (h > 9 && MANO.ancho(s, h) > T) h--; if (MANO.ancho(s, h) > T) q = Math.max(.01, Math.floor(T / MANO.ancho(s, h) * 20) / 20);
-    if (q >= .7) { const w = MANO.ancho(s, h, q), d = MANO.dibujo(s, h, col, q); g.drawImage(d.c, Math.round(x - (o.a === 'c' ? w / 2 : o.a === 'r' ? w : 0)) - 1, Math.round(y + ((o.h || 9) - h) / 2) - d.top); return w; }
+    if (q >= (o.q || .7)) { const w = MANO.ancho(s, h, q), d = MANO.dibujo(s, h, col, q); g.drawImage(d.c, Math.round(x - (o.a === 'c' ? w / 2 : o.a === 'r' ? w : 0)) - 1, Math.round(y + ((o.h || 9) - h) / 2) - d.top); return w; }
   }
   let t = s; while (t.length > 1 && textW(t) > T) t = t.slice(0, -1); text(g, t, x, y + Math.max(0, (o.h || 9) - 7 >> 1), col, { a: o.a, sh: null }); return textW(t);
 }

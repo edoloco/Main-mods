@@ -1,9 +1,11 @@
 {
-  "codigo": 12,
-  "nombre": "1.11",
-  "sha256": "5710a6a1c617db7246e20e4fdb0e9df66b58a96b8990251f774843c697854800",
+  "codigo": 13,
+  "nombre": "1.12",
+  "sha256": "a673f3afab7670c894ba5f217e73d5256a9ad67667a6fb825c1adf38376d92a7",
   "novedades": [
-    "Los menús se parecen más a los dibujos: letra a mano, bloques grises y tarjetas",
-    "Tus mundos salen como tarjetas con su propio paisaje"
+    "Un jugador, Multijugador, Cargando, Ajustes y Vestidor, calcados de los dibujos",
+    "Modos Extremo (una sola vida) y Espectador",
+    "Crea tus personajes: toca al de la portada",
+    "Mod nuevo: HORROR"
   ]
 }

@@ -10,6 +10,8 @@ const G = {
     const [sx, sy] = this.world.spawn; this.me = this.newPlayer(o.pid || 'yo', PROF.name, PROF.shirt, sx * TS + 8, (sy + 1) * TS); this.players.set(this.me.id, this.me);
     const p = o.player; if (p) { this.me.x = p.x; this.me.y = p.y; this.me.hp = p.hp || 20; this.inv = p.inv.map(s => s && ITEMS[s.k] ? s : null); while (this.inv.length < 36) this.inv.push(null); (p.arm || []).forEach((s, i) => { if (s && ITEMS[s.k]?.parte === i) this.arm[i] = s; }); this.giftDone = p.gift; this.me.bed = p.bed || null; if (!o.host) this.desatasca(); }
     else { this.giftDone = false; if (this.mode === 'crea') ['pico_cristal', 'espada_cristal', 'hierba', 'piedra', 'tablas', 'ladrillo', 'vidrio', 'antorcha', 'dinamita'].forEach((k, i) => { this.inv[i] = { k, n: ITEMS[k].max }; }); else { this.give('pico_madera', 1); this.give('espada_madera', 1); this.give('hacha_madera', 1); this.give('antorcha', 5); this.give('manzana', 3); } }
+    /* espectador: sin vida, así ni criaturas ni jugadores lo ven */
+    if (this.mode === 'espe' || p && p.esp) { this.me.esp = 1; this.me.hp = 0; }
     if (ACTIVE.boss && !this.giftDone) { PIEZAS.forEach(q => this.give(...q)); this.giftDone = true; } if (o.boss && ACTIVE.boss) this.boss = Object.assign(newBoss(o.boss.x, o.boss.y, 1), o.boss, { tr: 2 }); ACTIVE.mods.forEach(m => { if (!p && !m.builtin) { m.blocks.forEach(b => this.give(b.id, 16)); m.items.forEach(b => this.give(b.id, b.kind === 'comida' ? 5 : 1)); } });
     if (ACTIVE.boss && !DIBUJO) { for (const s of [2, 3, 4, 5, 6]) bossBody(s); for (let i = 0; i < 7; i++) infection(i); }
     if (o.host && o.bot) Bot.carga(o.bot); this.snapCam(); this.say(this.host ? '¡Bienvenido a ' + (this.wname || 'tu mundo') + '!' : o.vuelve ? 'Has vuelto a la partida.' : 'Te has unido a la partida.');
@@ -18,7 +20,7 @@ const G = {
   /* por si han construido donde estaba el jugador */
   desatasca() { const p = this.me, W = this.world; while (p.y > 40 && [1, 14, 26].some(d => W.solid(Math.floor(p.x / TS), Math.floor((p.y - d) / TS)))) p.y -= TS; },
   /* lo que se guarda de cada jugador; el invitado se lo envía al anfitrión, que lo escribe con el mundo */
-  estado() { const m = this.me, S = m.bed || this.world.spawn, [x, y] = m.dead > 0 ? [S[0] * TS + 8, (S[1] + 1) * TS] : dentro(m) ? m.ex || [S[0] * TS + 8, S[1] * TS] : [m.x, m.y]; return { x: Math.round(x), y: Math.round(y * 10) / 10, hp: m.dead > 0 ? 20 : m.hp, inv: this.inv, arm: this.arm, gift: this.giftDone, bed: m.bed }; },
+  estado() { const m = this.me, S = m.bed || this.world.spawn, [x, y] = m.dead > 0 ? [S[0] * TS + 8, (S[1] + 1) * TS] : dentro(m) ? m.ex || [S[0] * TS + 8, S[1] * TS] : [m.x, m.y]; return { x: Math.round(x), y: Math.round(y * 10) / 10, hp: m.dead > 0 ? 20 : m.hp, inv: this.inv, arm: this.arm, gift: this.giftDone, bed: m.bed, esp: m.esp || m.dead > 0 && this.mode === 'extr' ? 1 : undefined }; },
   saveGame() { if (!this.host || !this.slot || !this.world) return; const b = this.boss, boss = b && b.st < 7 ? { x: b.x, y: b.y, st: b.st, com: b.com, k: b.k, ca: b.ca, cu: b.cu, tm: b.tm } : null; store.set('w_' + this.slot, { world: this.world.save(), time: this.time, day: this.day, weather: this.weather, boss, player: this.estado(), jug: this.jug, bot: Bot.guarda() }); const L = store.get('worlds') || [], e = L.find(w => w.id === this.slot); if (e) { e.day = this.day; e.last = Date.now(); store.set('worlds', L); } },
   say(t, who, col) { this.msgs.push({ t, who, col, at: performance.now() }); if (this.msgs.length > 60) this.msgs.shift(); if (who) Snd.play('chat'); },
   sys(t) { this.say(t, null, '#ffc845'); if (Net.role === 'host') Net.all({ t: 'c', m: t }); },
@@ -179,10 +181,11 @@ const G = {
 
   /* ----- jugador propio ----- */
   /* puro: caídas y ahogo, que atraviesan la armadura */
-  damage(n, kx, puro) { const p = this.me; if (p.hurt > 0 || p.hp <= 0 || this.mode === 'crea' || n <= 0) return; this.despertar(); n = Math.max(1, Math.round(n * ACTIVE.world.dano / 100)); if (!puro) { const [def] = this.defensa(), g = Math.max(1, Math.floor(n / 4)); n = this.reduce(n, this.arm); if (def) Snd.play('metal', .6); kx = (kx || 0) * (1 - this.arm.filter(s => s && ITEMS[s.k].mi === 'u').length * .1); for (const s of this.arm.slice()) this.gasta(s, g); } p.hp = Math.round((p.hp - n) * 10) / 10; p.hurt = .6; p.reg = 0; p.vx = (kx || 0) * 150; if (p.vy > -80) p.vy = -120; this.shake = Math.max(this.shake, 3); Snd.play('hurt'); if (NB) NB.vibrate(30); if (p.hp <= 0) { p.hp = 0; p.dead = 3; this.fxLocal('puf', p.x, p.y - 14); Snd.play('muerte'); this.say('Has caído. Conservas tus cosas.', null, '#f5745a'); } },
+  damage(n, kx, puro) { const p = this.me; if (p.hurt > 0 || p.hp <= 0 || this.mode === 'crea' || n <= 0) return; this.despertar(); n = Math.max(1, Math.round(n * ACTIVE.world.dano / 100 * (this.mode === 'extr' ? 1.5 : 1))); if (!puro) { const [def] = this.defensa(), g = Math.max(1, Math.floor(n / 4)); n = this.reduce(n, this.arm); if (def) Snd.play('metal', .6); kx = (kx || 0) * (1 - this.arm.filter(s => s && ITEMS[s.k].mi === 'u').length * .1); for (const s of this.arm.slice()) this.gasta(s, g); } p.hp = Math.round((p.hp - n) * 10) / 10; p.hurt = .6; p.reg = 0; p.vx = (kx || 0) * 150; if (p.vy > -80) p.vy = -120; this.shake = Math.max(this.shake, 3); Snd.play('hurt'); if (NB) NB.vibrate(30); if (p.hp <= 0) { p.hp = 0; p.dead = 3; this.fxLocal('puf', p.x, p.y - 14); Snd.play('muerte'); this.say(this.mode === 'extr' ? 'Has caído. En Extremo sólo hay una vida.' : 'Has caído. Conservas tus cosas.', null, '#f5745a'); } },
   tickMe(dt, I) {
     const p = this.me, W = this.world, Q = ACTIVE.world; p.ar = this.arm.some(s => s) ? this.arm.map(s => s ? ITEMS[s.k].mi : '-').join('') : ''; p.hurt -= dt; p.off *= Math.exp(-dt * 16); if (p.off < .4) p.off = 0;
-    if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { let S = W.spawn; if (p.bed) { if (W.get(...p.bed) === BID.cama) S = p.bed; else { p.bed = null; this.say('Tu cama ya no está. Vuelves al inicio.', null, '#ffc845'); } } p.x = S[0] * TS + 8; p.y = S[1] * TS + (S === p.bed ? 16 : 8); while (W.solid(S[0], Math.floor((p.y - 1) / TS)) && p.y > 32) p.y -= TS; p.vx = p.vy = 0; p.hp = 20; p.fall = 0; p.hurt = 1.5; this.snapCam(); } return; }
+    if (p.esp) { p.hp = 0; p.dead = 0; p.hk = null; p.sw = -1; p.fall = 0; p.ground = false; const k = 1 - Math.exp(-dt * 10); p.vx = lerp(p.vx, I.x * 190, k); p.vy = lerp(p.vy, (I.down ? 190 : I.jump || I.up ? -190 : 0), k); if (I.x) p.face = I.x > 0 ? 1 : -1; p.x = clamp(p.x + p.vx * dt, 8, W.w * TS - 8); p.y = clamp(p.y + p.vy * dt, 30, W.h * TS - 4); return; }
+    if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { if (this.mode === 'extr') { p.esp = 1; p.dead = 0; p.hp = 0; this.say('Ahora eres espectador: vuela y mira, pero no puedes tocar nada.', null, '#f5745a'); this.saveGame(); return; } let S = W.spawn; if (p.bed) { if (W.get(...p.bed) === BID.cama) S = p.bed; else { p.bed = null; this.say('Tu cama ya no está. Vuelves al inicio.', null, '#ffc845'); } } p.x = S[0] * TS + 8; p.y = S[1] * TS + (S === p.bed ? 16 : 8); while (W.solid(S[0], Math.floor((p.y - 1) / TS)) && p.y > 32) p.y -= TS; p.vx = p.vy = 0; p.hp = 20; p.fall = 0; p.hurt = 1.5; this.snapCam(); } return; }
     if (p.zz) { p.zz.t += dt; p.an = 'dormir'; p.af = 0; p.sw = -1; p.hk = null; if (I.x || I.jumpNow || this.boss || this.esDia() || W.get(Math.floor(p.x / TS), Math.floor(p.y / TS) - 1) !== BID.cama_pie) this.despertar(); return; }
     const feet = W.at(p.x, p.y - 4), mid = W.at(p.x, p.y - 14), lad = mid && mid.ladder || feet && feet.ladder, liq = p.inl, sp = 88 * Q.velocidad / 100 * (liq ? .6 : 1), ice = p.on && p.on.ice && p.ground;
     p.vx = lerp(p.vx, I.x * sp, 1 - Math.exp(-dt * (ice ? 2 : p.ground ? 16 : 8))); if (I.x) p.face = I.x > 0 ? 1 : -1;
@@ -231,7 +234,7 @@ const G = {
   tip(t) { this.tipT = t; this.tipA = performance.now(); },
   /* interacción con el mundo en un punto: pulsación (press), mantener */
   pointer(wx, wy, press, dt, drag) {
-    const p = this.me, W = this.world, tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), it = this.held(), crea = this.mode === 'crea', reach = crea ? 150 : 104, far = Math.hypot(wx - p.x, wy - (p.y - 14)) > reach; if (p.dead > 0 || p.zz) return;
+    const p = this.me, W = this.world, tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), it = this.held(), crea = this.mode === 'crea', reach = crea ? 150 : 104, far = Math.hypot(wx - p.x, wy - (p.y - 14)) > reach; if (p.dead > 0 || p.zz || p.esp) return;
     if (it && it.kind === 'arco') { this.shoot(wx, wy); return; } if (it && it.kind === 'bomba') { if (press) this.tirar(wx, wy); this.ptm = 'no'; return; }
     if (dentro(p)) { if (it && it.kind === 'comida') { if (press) this.eat(); } else this.attack(wx, wy); this.ptm = 'no'; return; }
     if (press) {
@@ -285,7 +288,7 @@ const G = {
     for (const m of [...this.mobs.values()]) this.tickMob(m, dt);
     for (const d of [...this.drops.values()]) { d.t += dt; if (d.t > 240) { this.drops.delete(d.id); continue; } const p = d.t > d.hold && this.nearest(d.x, d.y, 44, true); if (p) { const dx = p.x - d.x, dy = p.y - 12 - d.y, q = Math.hypot(dx, dy) || 1; d.vx = dx / q * 170; d.vy = dy / q * 170; d.x += d.vx * dt; d.y += d.vy * dt; if (q < 12) { this.drops.delete(d.id); this.giveTo(p.id, d.k, d.n, d.d); } } else { d.vy += 600 * dt; d.vx *= Math.exp(-dt * 3); if (W.at(d.x, d.y)?.key === 'lava') { this.drops.delete(d.id); continue; } this.move(d, dt); if (d.inl) d.vy = -20; } }
     for (const q of [...this.projs.values()]) this.tickProj(q, dt); if (this.boss) bossThink(this.boss, dt); Bot.tick(dt); this.tickBrotes(dt); this.tickBosque(dt); this.spt = (this.spt || 0) - dt; if (this.spt <= 0) { this.spt = 1.4 * 100 / ACTIVE.world.criaturas; this.trySpawn(); }
-    this.sl = this.humanos().every(p => p.an === 'dormir') ? this.sl + dt : 0; if (this.sl > 2) { this.sl = 0; this.amanecer(); }
+    this.sl = this.humanos().some(p => p.hp > 0) && this.humanos().every(p => p.an === 'dormir' || p.hp <= 0) ? this.sl + dt : 0; if (this.sl > 2) { this.sl = 0; this.amanecer(); }
     this.sv = (this.sv || 0) + dt; if (this.sv > 30) { this.sv = 0; this.saveGame(); }
   },
   trySpawn() {
@@ -313,7 +316,7 @@ const G = {
 
   /* ----- paso general ----- */
   update(dt, I) {
-    this.now += dt; if (this.mine && (this.mine.idle += dt) > 1.5) this.mine = null; this.aim = V.touch && this.me.dead <= 0 && !dentro(this.me) && this.held()?.kind !== 'espada' ? this.aimTile(I) : null; this.tickMe(dt, I); if (this.host) this.tickHost(dt); else { this.time = (this.time + dt / (600 * ACTIVE.world.dia / 100)) % 1; Net.smooth(dt); if (this.boss) { this.boss.bt += dt; this.boss.flash -= dt; } }
+    this.now += dt; if (this.mine && (this.mine.idle += dt) > 1.5) this.mine = null; this.aim = V.touch && this.me.dead <= 0 && !this.me.esp && !dentro(this.me) && this.held()?.kind !== 'espada' ? this.aimTile(I) : null; this.tickMe(dt, I); if (this.host) this.tickHost(dt); else { this.time = (this.time + dt / (600 * ACTIVE.world.dia / 100)) % 1; Net.smooth(dt); if (this.boss) { this.boss.bt += dt; this.boss.flash -= dt; } }
     for (const p of this.players.values()) if (p !== this.me) { p.at += dt; p.hurt -= dt; }
     this.wet = lerp(this.wet, this.weather ? this.weather === 2 ? 1 : .7 : 0, 1 - Math.exp(-dt * .8)); this.shake *= Math.exp(-dt * 7); this.flash -= dt * 1.6;
     for (const f of this.flames) f.t -= dt; this.flames = this.flames.filter(f => f.t > 0); if (this.bolts) { this.bolts.forEach(b => b.t -= dt); this.bolts = this.bolts.filter(b => b.t > 0); }

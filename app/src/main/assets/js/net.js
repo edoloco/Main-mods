@@ -14,7 +14,7 @@ const Net = {
   /* sólo entran objetos que existen y en cantidades posibles */
   limpia(s) {
     if (!s || typeof s !== 'object' || !Array.isArray(s.inv)) return null; const n = (v, a, b) => { v = Number(v); return Number.isFinite(v) ? clamp(v, a, b) : a; }, W = G.world, L = (l, c) => Array.from({ length: c }, (_, i) => { const q = l && l[i], it = q && ITEMS[q.k]; if (!it || !it.max) return null; const o = { k: it.key, n: n(q.n, 1, it.max) | 0 }, d = it.dur ? n(q.d, 0, it.dur - 1) | 0 : 0; if (d) o.d = d; return o; });
-    return { x: n(s.x, 8, W.w * TS - 8), y: n(s.y, 0, W.h * TS), hp: n(s.hp, 1, 20), inv: L(s.inv, 36), arm: L(Array.isArray(s.arm) ? s.arm : [], 4), gift: !!s.gift, bed: Array.isArray(s.bed) ? [n(s.bed[0], 0, W.w - 1) | 0, n(s.bed[1], 0, W.h - 1) | 0] : null };
+    return { x: n(s.x, 8, W.w * TS - 8), y: n(s.y, 0, W.h * TS), hp: n(s.hp, 1, 20), inv: L(s.inv, 36), arm: L(Array.isArray(s.arm) ? s.arm : [], 4), gift: !!s.gift, esp: s.esp ? 1 : undefined, bed: Array.isArray(s.bed) ? [n(s.bed[0], 0, W.w - 1) | 0, n(s.bed[1], 0, W.h - 1) | 0] : null };
   },
   guarda(pid, s) { const e = this.limpia(s); if (!e) return; delete G.jug[pid]; G.jug[pid] = e; const l = Object.keys(G.jug); if (l.length > 40) delete G.jug[l[0]]; },
   /* el invitado cambia de app: deja sus cosas en la partida y sale del mundo hasta que vuelva */
@@ -34,7 +34,7 @@ const Net = {
   },
   fromClient(c, m) {
     const q = this.conns.get(c); if (!q || !G.world) return; const n = (v, a = -1e5, b = 1e5) => { v = Number(v); return Number.isFinite(v) ? clamp(v, a, b) : 0; }, s = (v, l) => String(v ?? '').slice(0, l);
-    if (m.t === 'hi') { let pid = s(m.pid, 20).replace(/[^\w-]/g, '') || 'j' + c; if (pid === G.me.id || pid === '__proto__' || pid === BOT) pid = '_' + pid + '_2'; for (const [o, k] of [...this.conns]) if (k.pid === pid && o !== c) { this.conns.delete(o); if (NB && NB.kick) NB.kick(String(o)); } const vuelve = m.ses && m.ses === this.ses; if (vuelve && m.st) this.guarda(pid, m.st); const e = G.jug[pid]; q.pid = pid; const [sx, sy] = G.world.spawn, p = G.newPlayer(pid, s(m.name, 14) || 'Jugador', n(m.shirt, 0, 7) | 0, e ? e.x : sx * TS + 8, e ? e.y : sy * TS); G.players.set(pid, p); this.raw(c, JSON.stringify({ t: 'w', pid, ses: this.ses, st: e, v: vuelve ? 1 : 0, day: G.day, world: Object.assign(G.world.save(), { cofres: undefined, brotes: undefined }), mods: ACTIVE.mods.map(x => x.builtin ? { id: x.id } : x), h: G.time, we: G.weather, mode: G.mode, name: G.wname })); G.sys(p.name + (vuelve ? ' ha vuelto.' : ' se ha unido.')); if (G.preg) this.to(pid, { t: 'rq', m: G.preg }); return; }
+    if (m.t === 'hi') { let pid = s(m.pid, 20).replace(/[^\w-]/g, '') || 'j' + c; if (pid === G.me.id || pid === '__proto__' || pid === BOT) pid = '_' + pid + '_2'; for (const [o, k] of [...this.conns]) if (k.pid === pid && o !== c) { this.conns.delete(o); if (NB && NB.kick) NB.kick(String(o)); } const vuelve = m.ses && m.ses === this.ses; if (vuelve && m.st) this.guarda(pid, m.st); const e = G.jug[pid]; q.pid = pid; const [sx, sy] = G.world.spawn, p = G.newPlayer(pid, s(m.name, 14) || 'Jugador', n(m.shirt, 0, 4095) | 0, e ? e.x : sx * TS + 8, e ? e.y : sy * TS); G.players.set(pid, p); this.raw(c, JSON.stringify({ t: 'w', pid, ses: this.ses, st: e, v: vuelve ? 1 : 0, day: G.day, world: Object.assign(G.world.save(), { cofres: undefined, brotes: undefined }), mods: ACTIVE.mods.map(x => x.builtin ? { id: x.id } : x), h: G.time, we: G.weather, mode: G.mode, name: G.wname })); G.sys(p.name + (vuelve ? ' ha vuelto.' : ' se ha unido.')); if (G.preg) this.to(pid, { t: 'rq', m: G.preg }); return; }
     const p = G.players.get(q.pid); if (!p) return; const near = (x, y, d = 260) => Math.hypot(x - p.x, y - p.y) < d;
     switch (m.t) {
       case 'sv': this.guarda(p.id, m.s); break;
@@ -51,7 +51,7 @@ const Net = {
     }
   },
   fromHost(m) {
-    if (m.t === 'w') { applyMods(m.mods.map(cleanMod).filter(Boolean)); const mods = ACTIVE.mods; G.begin({ world: World.load(m.world), mods, host: false, mode: m.mode === 'crea' ? 'crea' : 'surv', time: m.h, weather: m.we, name: String(m.name || ''), pid: m.pid, day: m.day, player: m.st || null, vuelve: m.v }); this.ses = m.ses; this.rec = null; this.svA = ''; this.state = ''; UI.go('juego'); return; }
+    if (m.t === 'w') { applyMods(m.mods.map(cleanMod).filter(Boolean)); const mods = ACTIVE.mods; G.begin({ world: World.load(m.world), mods, host: false, mode: MODOS[m.mode] ? m.mode : 'surv', time: m.h, weather: m.we, name: String(m.name || ''), pid: m.pid, day: m.day, player: m.st || null, vuelve: m.v }); this.ses = m.ses; this.rec = null; this.svA = ''; this.state = ''; UI.go('juego'); return; }
     if (m.t === 'fin') { const was = UI.scr === 'juego'; this.stop(); this.state = 'La partida se ha cerrado.'; if (was) { G.world = null; UI.go('multi'); } return; }
     if (!G.world || UI.scr !== 'juego' || this.rec) return; const W = G.world;
     switch (m.t) {
